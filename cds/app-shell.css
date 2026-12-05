@@ -96,7 +96,17 @@ html.cds-v3[data-cds-vista="stock-ventas"] .wrap{max-width:none;margin-inline:0}
   .cds-tabbar button[aria-current=page]{flex:2.2;color:var(--cds-side-on);background:var(--cds-nav-active)}
   .cds-tabbar button:focus-visible{outline:2px solid var(--cds-focus-on-dark);outline-offset:-2px}
   .cds-tabbar .cds-tl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+  /* Panel «Sucursales»: fijo entre el encabezado y la barra inferior; se desplaza la lista y «Aplicar» queda siempre a la vista. */
+  html.cds-v3 #rtSucursalesPanel:not([hidden]){position:fixed;top:auto;left:var(--cds-s-3);right:var(--cds-s-3);bottom:calc(var(--cds-tabbar-h) + 8px);width:auto;max-height:calc(100vh - var(--cds-head-h) - var(--cds-tabbar-h) - 16px);max-height:calc(100dvh - var(--cds-head-h) - var(--cds-tabbar-h) - 16px);display:flex;flex-direction:column;overflow:auto;overscroll-behavior:contain}
+  html.cds-v3 #rtSucursalesPanel>*{flex:none}
+  html.cds-v3 #rtSucursalesPanel>.rt-suc-lista{flex:0 1 auto;min-height:88px;overflow-y:auto;overscroll-behavior:contain}
+  html.cds-v3 #rtSucursalesPanel .rt-suc-opcion{flex:none;min-height:var(--cds-hit);padding-block:0;margin:0}
+  html.cds-v3 #rtSucursalesPanel .rt-suc-opcion input{flex:none;width:18px;height:18px;min-height:0;margin:0;padding:0}
+  html.cds-v3 #rtSucursalesPanel>.rt-suc-pie{margin:0 0 8px;padding:0}
+  html.cds-v3 #rtSucursalesPanel>.rt-suc-acciones{order:1}
 }
+/* Pantalla muy baja (apaisado): sin las notas explicativas para que entren la lista y los botones. */
+@media (max-width:760px) and (max-height:520px){html.cds-v3 #rtSucursalesPanel>.rt-suc-nota{display:none}}
 @media (max-width:420px){.cds-tabbar button:not([aria-current=page]) .cds-tl{display:none}}
 @media (max-width:380px){html.cds-v3 .cds-crumb{font-size:var(--cds-fs-md)}html.cds-v3 .topbar .sesion-chip{padding-inline:var(--cds-s-2)}}
 @media (prefers-reduced-motion:reduce){.cds-topnav-lista{scroll-behavior:auto}}
