@@ -1,0 +1,62 @@
+/* CROMA DESIGN SYSTEM 2.0 · Dashboard (etapa 1). Solo bajo html.cds-v3. */
+/* En el Dashboard la barra de periodo clasica queda plegada: la abre el boton de periodo (fechas y, en movil, Sucursales y Actualizar). */
+html.cds-v3[data-cds-vista="dashboard"] #rtBar:not(.cds-dash-abierta){display:none}
+
+.cds-dash{display:flex;flex-direction:column;gap:var(--cds-s-3);color:var(--cds-ink)}
+.cds-dash-linea{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--cds-s-2)}
+.cds-dash-periodo{min-height:var(--cds-ctl);border:0;background:transparent;padding:0;font:inherit;font-weight:var(--cds-fw-semi);font-size:var(--cds-fs-md);color:var(--cds-ink);cursor:pointer}
+.cds-dash-periodo::after{content:" ▾"}
+.cds-dash-periodo[aria-expanded=true]::after{content:" ▴"}
+.cds-dash-estado{font-size:var(--cds-fs-sm);color:var(--gray-600,#5b6270)}
+.cds-dash-aviso{margin:0;padding:var(--cds-s-2) var(--cds-s-3);border:1px solid #e2b04a;border-radius:var(--cds-r-md);background:#fff7e6;color:#6b4500;font-size:var(--cds-fs-sm)}
+
+.cds-dash-franja,.cds-dash-panel,.cds-dash-inventario[open]{background:var(--cds-paper);border:1px solid var(--cds-rule);border-radius:var(--cds-r-lg)}
+.cds-dash-franja{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:var(--cds-s-3) 0}
+.cds-dash-ind{display:flex;flex-direction:column;gap:2px;padding:0 var(--cds-s-5);min-width:0}
+.cds-dash-ind+.cds-dash-ind{border-left:1px solid var(--cds-rule)}
+.cds-dash-ind-t{font-size:var(--cds-fs-sm);font-weight:var(--cds-fw-semi);color:var(--gray-600,#5b6270)}
+.cds-dash-ind-v{font-size:28px;line-height:1.15;font-variant-numeric:tabular-nums}
+.cds-dash-ind-p{font-size:var(--cds-fs-xs);color:var(--gray-600,#5b6270)}
+.cds-dash-ind-alta .cds-dash-ind-v{color:var(--cds-red-600)}
+.cds-dash .cds-up{color:#146c43}
+.cds-dash .cds-down{color:var(--cds-red-600)}
+
+.cds-dash-grilla{display:flex;flex-direction:column;gap:var(--cds-s-3)}
+@media (min-width:900px){
+  .cds-dash-grilla{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);grid-template-areas:"suc acc";align-items:stretch}
+  .cds-dash-sucursales{grid-area:suc}
+  .cds-dash-acciones{grid-area:acc}
+}
+.cds-dash-panel{padding:var(--cds-s-3) var(--cds-s-4);min-width:0}
+.cds-dash-panel-h{display:flex;align-items:center;justify-content:space-between;gap:var(--cds-s-2);min-height:var(--cds-ctl)}
+.cds-dash-panel-h h2{margin:0;font-family:inherit;font-size:var(--cds-fs-lg);font-weight:var(--cds-fw-bold);letter-spacing:0;text-transform:none}
+.cds-dash-link{min-height:var(--cds-ctl);border:0;background:transparent;padding:0;font:inherit;font-size:var(--cds-fs-sm);font-weight:var(--cds-fw-semi);color:var(--cds-red-600);cursor:pointer;white-space:nowrap}
+.cds-dash-accion{display:flex;width:100%;align-items:center;justify-content:space-between;gap:var(--cds-s-3);min-height:var(--cds-hit);padding:var(--cds-s-2) 0;border:0;border-top:1px solid var(--cds-rule);background:transparent;font:inherit;color:var(--cds-ink);text-align:left;cursor:pointer}
+.cds-dash-accion-t{font-weight:var(--cds-fw-semi);font-size:var(--cds-fs-md)}
+.cds-dash-accion-t small{display:block;font-weight:var(--cds-fw-regular);font-size:var(--cds-fs-xs);color:var(--gray-600,#5b6270)}
+.cds-dash-accion b{color:var(--cds-red-600);font-variant-numeric:tabular-nums;white-space:nowrap}
+.cds-dash-accion b::after{content:" ›";color:var(--gray-600,#5b6270)}
+.cds-dash-accion-baja b{color:var(--cds-ink)}
+@media (hover:hover){.cds-dash-accion:hover{background:var(--cds-canvas)}}
+.cds-dash-nota{margin:var(--cds-s-2) 0 0;font-size:var(--cds-fs-xs);color:var(--gray-600,#5b6270)}
+.cds-dash :where(button,summary):focus-visible{outline:2px solid var(--cds-red-600);outline-offset:2px}
+
+.cds-dash-tabla{width:100%;border-collapse:collapse;font-size:var(--cds-fs-md);font-variant-numeric:tabular-nums}
+.cds-dash-tabla th,.cds-dash-tabla td{padding:var(--cds-s-2) 0 var(--cds-s-2) var(--cds-s-2);border-top:1px solid var(--cds-rule);text-align:right;white-space:nowrap}
+.cds-dash-tabla thead th{border-top:0;font-size:var(--cds-fs-xs);font-weight:var(--cds-fw-semi);color:var(--gray-600,#5b6270)}
+.cds-dash-tabla th:first-child{text-align:left;padding-left:0;font-weight:var(--cds-fw-semi);white-space:normal}
+
+.cds-dash-inventario summary{cursor:pointer;min-height:var(--cds-ctl);display:list-item;line-height:var(--cds-ctl);font-size:var(--cds-fs-sm);font-weight:var(--cds-fw-semi)}
+.cds-dash-inventario[open]{padding:0 var(--cds-s-4) var(--cds-s-3)}
+.cds-dash-inventario dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:var(--cds-s-3);margin:0}
+.cds-dash-inventario dt{font-size:var(--cds-fs-xs);color:var(--gray-600,#5b6270)}
+.cds-dash-inventario dd{margin:0;font-size:var(--cds-fs-lg);font-weight:var(--cds-fw-semi);font-variant-numeric:tabular-nums}
+
+@media (max-width:760px){
+  .cds-dash-periodo,.cds-dash-link,.cds-dash-inventario summary{min-height:var(--cds-hit)}
+  .cds-dash-ind{padding:0 var(--cds-s-2)}
+  .cds-dash-ind-t,.cds-dash-ind-p{font-size:11px}
+  .cds-dash-ind-v{font-size:22px}
+  .cds-dash-panel{padding:var(--cds-s-2) var(--cds-s-3)}
+  .cds-dash-tabla{font-size:var(--cds-fs-sm)}
+}

@@ -49,3 +49,9 @@ Solo con la bandera `cds-v3`. Ya no hay barra lateral fija: el área de trabajo 
 - **Stock Ventas** (`stock-ventas.js` y `.css`): sin tope de ancho de contenido (`html[data-cds-vista="stock-ventas"]`), la tabla conserva el ancho natural de sus columnas y se desplaza dentro de su contenedor; **COD y Producto quedan fijos** al desplazar (solo Producto entre 761 y 1023 px; ninguna en móvil). No cambia datos, columnas, orden, filtros ni totales: solo agrega clases a celdas existentes.
 - **Pruebas:** `node tests/harness/validacion-nav-topbar.js` (102 comprobaciones), `validacion-cds-v3.js` (adaptada) y `capturas-nav-topbar.js` (capturas antes/después en 320, 375, 768, 1024, 1280, 1440 y 1920 px).
 - **Reversión:** dejar la bandera apagada (es el valor por defecto) o volver al commit anterior; nada fuera de `cds/` y del bloque de carga de `index.html` depende de esto.
+
+## Dashboard (rediseño, etapa 1)
+Solo con la bandera `cds-v3`. `dashboard.js` y `dashboard.css`; el gancho es la primera línea de `renderRTDashboard`.
+- Franja de tres indicadores, sucursales y acciones prioritarias, y «Detalle de inventario». La barra de fechas queda plegada detrás del botón de período.
+- Cifras: `/analisis/resumen` sin recalcular. Prioridad: `paginacion.total` de `/analisis/oportunidades` (total con `prioridad=alta`; cada acción con su grupo). Mercadería estancada es prioridad baja y no entra en el total.
+- Pruebas: `node tests/harness/validacion-dashboard-e1.js` con el harness en 8861 y la versión anterior en 8862 (`--front=`).

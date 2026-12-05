@@ -12,7 +12,7 @@ const fs = require('fs');
 const argv = Object.fromEntries(process.argv.slice(2).map(a => a.replace(/^--/, '').split('=')).map(([k, v]) => [k, v === undefined ? true : v]));
 const PUERTO = Number(argv.puerto || 8795);
 const API = process.env.CROMA_API_DIR || path.join(__dirname, '..', '..', '..', 'croma-api'); // repo hermano
-const FRONT = path.join(__dirname, '..', '..');
+const FRONT = argv.front ? path.resolve(argv.front) : path.join(__dirname, '..', '..'); // --front=<carpeta> sirve otra version (capturas "antes")
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'croma-harness-fase5-'));
 process.env.ROTACIONES_DB_PATH = path.join(tmp, 'rotaciones.db');
@@ -54,6 +54,11 @@ const fakePool = {
     const r = {
       input(n, t, v) { inputs[n] = v; return r; },
       async query(texto) {
+        if (texto.includes('AS stock_insumos')) { // GET /analisis/resumen (Dashboard): datos de prueba, ver dashboard-fixture.js
+          if (estado.retrasoMs) await new Promise(res => setTimeout(res, estado.retrasoMs));
+          const recordsets = require('./dashboard-fixture').consultarResumen(texto, inputs, productosActuales(), U.CENTROS, VF.exclusiones(texto));
+          return { recordsets, recordset: recordsets[0] };
+        }
         if (texto.includes('#ref_ir')) { // GET /analisis/ingresos-recientes
           if (estadoIR.retrasoMs) await new Promise(res => setTimeout(res, estadoIR.retrasoMs));
           if (estadoIR.error) throw new Error('error simulado del harness (Ingresos recientes)');
