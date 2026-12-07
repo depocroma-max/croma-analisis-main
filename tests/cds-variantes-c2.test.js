@@ -23,7 +23,7 @@ function nuevo(extra = {}) {
     throw new Error('consulta inesperada ' + u.pathname);
   };
   const ctx = { document: { documentElement: { classList: { contains: c => c === 'cds-v3' } }, createElement: () => ({}) }, Intl, URLSearchParams, AbortController, fetch: fetchSim, STOCK_API_URL: '', RT_DESDE: '2026-08-01', RT_HASTA: '2026-10-30', RT_CENTROS: SUC5.slice(), rrEsAdmin: () => cfg.admin, rtRotAuthHeaders: () => ({ Authorization: 'Bearer x' }) };
-  ctx.window = ctx; vm.createContext(ctx); vm.runInContext(fuente, ctx);
+  ctx.window = ctx; ctx.CromaTalles = require('../talles.js'); vm.createContext(ctx); vm.runInContext(fuente, ctx);
   return { V: ctx.CDS_VARIANTES, llamadas, cfg };
 }
 const accion = (o = {}) => Object.assign({ accion: 'revisar_rotacion', estado_origen: 'posible_rotacion', principal: true, prioridad: 'alta', nivel: 'producto', ejecutable: false, requiere_validacion_variante: true, origen: '0001', destino: '0005', cantidad_orientativa: 6, cantidad_validada_por_variante: false }, o);

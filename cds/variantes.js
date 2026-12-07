@@ -11,7 +11,6 @@
   var CFG = { ttlMs: 5 * 60 * 1000, maxEntradas: 20, limite: 500, maxPaginas: 4, tanda: 50, minParaFiltrar: 12, talleUnico: ['99', 'TU'], ahora: function () { return Date.now(); } };
   var CENTROS = ['0001', '0005', '0009', '0010', '0012', '0014'];
   var SUCURSAL = { '0001': 'Paseo', '0005': 'Centenario', '0009': 'Cipo', '0010': 'Plottier', '0012': 'Cutral Có', '0014': 'Centro' };
-  var CURVA = ['XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL'];
   var ESTADOS = { con_stock: 'Con stock', solo_deposito: 'Solo depósito', sin_stock: 'Sin stock', sin_datos: 'Datos incompletos' };
   var nf = new Intl.NumberFormat('es-AR');
 
@@ -36,14 +35,8 @@
     return p.join(':');
   }
 
-  // Orden de talles: numericos por valor (empate por texto, '040' ≠ '40'), curva conocida (XS…XL), luego el resto por texto.
-  function grupoTalle(t) { return /^\d+$/.test(t) ? 0 : CURVA.indexOf(String(t).toUpperCase()) >= 0 ? 1 : 2; }
-  function compararTalle(a, b) {
-    var ga = grupoTalle(a), gb = grupoTalle(b); if (ga !== gb) return ga - gb;
-    if (ga === 0) { var d = Number(a) - Number(b); if (d) return d; return a < b ? -1 : a > b ? 1 : 0; }
-    if (ga === 1) return CURVA.indexOf(String(a).toUpperCase()) - CURVA.indexOf(String(b).toUpperCase()) || (a < b ? -1 : a > b ? 1 : 0);
-    return String(a).localeCompare(String(b), 'es') || (a < b ? -1 : a > b ? 1 : 0);
-  }
+  // Orden de talles: de menor a mayor, el mismo de toda la app (talles.js).
+  var compararTalle = window.CromaTalles.comparar;
   function nombreColor(v) { return v.colorNombre || v.color; }
   function compararTexto(a, b) { return String(a).localeCompare(String(b), 'es') || (a < b ? -1 : a > b ? 1 : 0); }
   var COMPARADORES = {

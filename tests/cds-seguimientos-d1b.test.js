@@ -26,7 +26,7 @@ test('claves canonicas: mismos formatos que Etapa C y que el servidor; ceros ini
 });
 test('claves canonicas: coinciden con las que arma cds/variantes.js (Etapa C) para los mismos datos', () => {
   const ctx = { document: {}, window: {}, Intl, console, setTimeout, clearTimeout, AbortController, URL, URLSearchParams };
-  ctx.window = ctx; ctx.document = { documentElement: { classList: { contains: () => true } } }; vm.createContext(ctx);
+  ctx.window = ctx; ctx.CromaTalles = require('../talles.js'); ctx.document = { documentElement: { classList: { contains: () => true } } }; vm.createContext(ctx);
   vm.runInContext(leer('cds', 'variantes.js'), ctx);
   const V = ctx.CDS_VARIANTES; assert.equal(typeof V.claveSeguimiento, 'function');
   for (const o of [{ cod: '03010', talle: '040', color: '01', centro: '0005' }, { cod: 'T0783', talle: '', color: '', centro: '0010' }, { cod: 'A:B', talle: 'x y', color: 'ñ', centro: '0001' }]) {

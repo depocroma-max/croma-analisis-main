@@ -13,7 +13,7 @@
        Cuando se apruebe publicarla, basta cambiar CDS_V3_POR_DEFECTO a true. Es una preferencia de interfaz, no un dato de negocio. -->
   <script>
   (function () {
-    var CDS_V3_POR_DEFECTO = false, CLAVE = 'cds-v3', activa = CDS_V3_POR_DEFECTO, V = '20261205-1';
+    var CDS_V3_POR_DEFECTO = false, CLAVE = 'cds-v3', activa = CDS_V3_POR_DEFECTO, V = '20261207-1';
     try {
       var q = new URLSearchParams(location.search).get(CLAVE);
       if (q === '1' || q === 'on') localStorage.setItem(CLAVE, '1'); else if (q === '0' || q === 'off') localStorage.setItem(CLAVE, '0');
@@ -751,6 +751,7 @@
 </div>
 
 <script src="croma-icons.js?v=20260729-1"></script>
+<script src="talles.js?v=20261207-1"></script>
 <script>
 'use strict';
 
@@ -759,16 +760,8 @@ const HUB_URL = 'https://croma-app.com.ar/';
 // esté sumado a ORIGENES_PERMITIDOS en croma-api/index.js (ya aplicado).
 const STOCK_API_URL = 'https://stock-api.croma-app.com.ar';
 
-const SIZE_ALPHA = ['XS','S','M','L','XL','XXL','2XL','3XL','UNICA','U','UNI'];
-function sizeSort(a, b) {
-  const na = Number(a), nb = Number(b);
-  if (!isNaN(na) && !isNaN(nb)) return na - nb;
-  const ia = SIZE_ALPHA.indexOf(String(a).toUpperCase());
-  const ib = SIZE_ALPHA.indexOf(String(b).toUpperCase());
-  if (ia >= 0 && ib >= 0) return ia - ib;
-  if (ia >= 0) return -1; if (ib >= 0) return 1;
-  return String(a).localeCompare(String(b), 'es');
-}
+// Menor a mayor, igual que la web (talles.js).
+const sizeSort = CromaTalles.comparar;
 
 const nf  = new Intl.NumberFormat('es-AR');
 const nf1 = new Intl.NumberFormat('es-AR', { maximumFractionDigits:1 });
@@ -1543,7 +1536,7 @@ function rtRotacionesLineasSeleccionadasPorPar(limiteMax) {
   });
   porPar.forEach(par => par.lineas.sort((a, b) =>
     a.item.Codigo_producto.localeCompare(b.item.Codigo_producto) ||
-    String(a.item.Codigo_talle).localeCompare(String(b.item.Codigo_talle)) ||
+    sizeSort(a.item.Codigo_talle, b.item.Codigo_talle) ||
     String(a.item.Codigo_color).localeCompare(String(b.item.Codigo_color))));
   return porPar;
 }
@@ -1622,7 +1615,7 @@ function rtRotacionesPrepararEnvio() {
     .map(par => {
       par.lineas.sort((a, b) =>
         a.item.Codigo_producto.localeCompare(b.item.Codigo_producto) ||
-        String(a.item.Codigo_talle).localeCompare(String(b.item.Codigo_talle)) ||
+        sizeSort(a.item.Codigo_talle, b.item.Codigo_talle) ||
         String(a.item.Codigo_color).localeCompare(String(b.item.Codigo_color)));
       const total = par.lineas.reduce((acc, l) => acc + l.cantidad, 0);
       const encabezado = rtCentroNombreCorto(par.origen) + ' A ' + rtCentroNombreCorto(par.destino);
@@ -3673,7 +3666,7 @@ function rtFiltroOpcionesSubrubro() {
   return rtFiltroOpcionesPorRubro(RT_CATALOGO ? RT_CATALOGO.subrubros_por_rubro : {}, RT_CATALOGO ? RT_CATALOGO.subrubros : []);
 }
 function rtFiltroOpcionesTalle() {
-  return rtFiltroOpcionesPorRubro(RT_CATALOGO ? RT_CATALOGO.talles_por_rubro : {}, RT_CATALOGO ? RT_CATALOGO.talles : []);
+  return rtFiltroOpcionesPorRubro(RT_CATALOGO ? RT_CATALOGO.talles_por_rubro : {}, RT_CATALOGO ? RT_CATALOGO.talles : []).slice().sort(sizeSort);
 }
 
 // Cambiar el Rubro puede dejar tildes de Subrubro/Talle que ya no pertenecen a ningun
@@ -5117,7 +5110,7 @@ function rtOportunidadesPanelDetalle(f) {
 <script src="oportunidades-reglas.js?v=20261031-1"></script>
 <script src="oportunidades-vista.js?v=20261119-1"></script>
 <script src="ingresos-recientes-vista.js?v=20261119-1"></script>
-<script src="rotaciones-chatgpt.js?v=20261116-2"></script>
+<script src="rotaciones-chatgpt.js?v=20261207-1"></script>
 <script src="rotaciones-chatgpt-vista.js?v=20261116-2"></script>
 <script>
   window.addEventListener('load', function() {

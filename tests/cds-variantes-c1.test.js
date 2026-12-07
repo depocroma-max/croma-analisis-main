@@ -30,7 +30,7 @@ function nuevo(opc = {}) {
   };
   let ahora = 1000000;
   const ctx = { document: { documentElement: { classList: { contains: c => c === 'cds-v3' } }, createElement: () => ({}) }, Intl, URLSearchParams, AbortController, fetch: fetchSim, STOCK_API_URL: '', RT_DESDE: '2026-08-01', RT_HASTA: '2026-10-30', RT_CENTROS: SUC5.slice() };
-  ctx.window = ctx; vm.createContext(ctx); vm.runInContext(fuente, ctx);
+  ctx.window = ctx; ctx.CromaTalles = require('../talles.js'); vm.createContext(ctx); vm.runInContext(fuente, ctx);
   ctx.CDS_VARIANTES.CFG.ahora = () => ahora;
   return { V: ctx.CDS_VARIANTES, llamadas, cfg, avanzar: ms => { ahora += ms; }, ctx };
 }
@@ -64,9 +64,9 @@ test('valores faltantes: no se inventan ceros; la variante se marca y los totale
   const { V } = nuevo(); const v = V.normalizar({ Codigo_producto: '5', Codigo_talle: 'S', Codigo_color: '02', Nombre_color: 'NEGRO', Ventas_total: 1, Stock_ctro_0000: 2 }, ['0001'], '5');
   assert.equal(v.fallados, null); assert.equal(v.dep90, null); assert.equal(v.estado, 'sin_datos'); assert.ok(v.flags.includes('datos_faltantes')); assert.equal(V.totales([v]).dep90, null);
 });
-test('orden de talles: numericos por valor con desempate textual (040 ≠ 40), curva conocida y resto por texto', () => {
+test('orden de talles: de menor a mayor como la web (040 = US 4), letras y talle unico al final', () => {
   const { V } = nuevo(); const ord = ['XL', '99', '040', '40', 'S', 'TU', '38', 'M', 'XS'].sort(V.compararTalle);
-  assert.deepEqual(ord, ['38', '040', '40', '99', 'XS', 'S', 'M', 'XL', 'TU']);
+  assert.deepEqual(ord, ['040', '38', '40', 'XS', 'S', 'M', 'XL', '99', 'TU']);
 });
 test('carga de 1, 20, 300 y 1200 variantes: paginas de 500, sin duplicados, sucursales de Oportunidades y eco validado', async () => {
   for (const [n, pags] of [[1, 1], [20, 1], [300, 1], [1200, 3]]) {

@@ -103,7 +103,7 @@ function rcArmarPaquete(opts) {
   });
   const decl = opts.subtotales_declarados || null;
   const lista = [...grupos.values()].map(g => {
-    g.lineas.sort((a, b) => rcCmp(a.codigo, b.codigo) || rcCmp(a.talle, b.talle) || rcCmp(a.codigo_color, b.codigo_color));
+    g.lineas.sort((a, b) => rcCmp(a.codigo, b.codigo) || (typeof CromaTalles !== 'undefined' ? CromaTalles.comparar : rcCmp)(a.talle, b.talle) || rcCmp(a.codigo_color, b.codigo_color));
     const total = g.lineas.reduce((s, l) => s + rcCantValida(l.cantidad), 0);
     const k = g.origen + '|' + g.destino;
     return {

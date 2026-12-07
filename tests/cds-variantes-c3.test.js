@@ -12,7 +12,7 @@ const codigo = fuente.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
 
 function cargar() {
   const ctx = { document: { documentElement: { classList: { contains: c => c === 'cds-v3' } }, createElement: () => ({}) }, Intl, URLSearchParams, AbortController, fetch: async () => { throw new Error('sin red'); }, STOCK_API_URL: '', RT_DESDE: '2026-08-01', RT_HASTA: '2026-10-30', RT_CENTROS: ['0001'] };
-  ctx.window = ctx; vm.createContext(ctx); vm.runInContext(fuente, ctx); return ctx.CDS_VARIANTES;
+  ctx.window = ctx; ctx.CromaTalles = require('../talles.js'); vm.createContext(ctx); vm.runInContext(fuente, ctx); return ctx.CDS_VARIANTES;
 }
 
 test('el selector de orden de las tarjetas ofrece cada columna en ambos sentidos y, con señal, stock en origen y ventas en destino', () => {
