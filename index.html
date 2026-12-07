@@ -360,6 +360,7 @@
     .rt-top-acc .rt-btn-actualizar{background:transparent;border-color:rgba(255,255,255,.4);color:#fff}
     .rt-top-acc .rt-btn-actualizar:hover{background:rgba(255,255,255,.14);border-color:#fff}
     .rt-periodo-grupo{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+    .rt-periodobar .rt-periodo-nota{margin:0;padding:0;border:0}
     .rt-status{display:flex;align-items:center;gap:7px}
     .rt-status:has(#rtUltimaActualizacion:empty){display:none}
     .rt-status-dot{width:8px;height:8px;border-radius:50%;background:var(--success);
@@ -1331,7 +1332,9 @@ function rtPanelPendiente(detalle) {
 
 function rtFmtFecha(iso) {
   if (!iso) return '—';
-  const d = new Date(iso);
+  // Dias sin hora ('AAAA-MM-DD', o medianoche UTC como llega Ultimo_ingreso) se arman como fecha LOCAL: como UTC, en Argentina muestran el dia anterior.
+  const solo = /^(\d{4})-(\d{2})-(\d{2})(?:T00:00:00(?:\.000)?Z)?$/.exec(iso);
+  const d = solo ? new Date(solo[1], solo[2] - 1, solo[3]) : new Date(iso);
   if (isNaN(d)) return '—';
   return String(d.getDate()).padStart(2,'0') + '/' + String(d.getMonth()+1).padStart(2,'0') + '/' + d.getFullYear();
 }
@@ -2681,6 +2684,7 @@ function rtRenderVistaActual() {
   const barra = document.getElementById('rtBar');
   if (barra) barra.classList.toggle('ir-activa', RT_VIEW === 'oportunidades' && typeof ovSubvistaActual === 'function' && ovSubvistaActual() === 'ingresos');
   rtUbicarAcciones();
+  if (barra) barra.querySelectorAll('.rt-periodo-nota').forEach(n => n.remove());
   host.replaceChildren();
   if (RT_VIEW === 'dashboard') renderRTDashboard(host);
   else if (RT_VIEW === 'marcas') renderRTMarcas(host);
@@ -4692,8 +4696,9 @@ function rtStockVentasColumnas(mostrarRubro, mostrarSubrubro) {
 }
 
 function renderRTStockVentas(host) {
-  host.appendChild(rtEl('h3', { text:'Stock Ventas', className:'rt-subtitulo' }));
-  host.appendChild(rtEl('p', { className:'rt-note', text:'Venta y stock por variante y sucursal del período ' +
+  // Sin titulo (ya lo dice el menu): la aclaracion va dentro de la barra del periodo; rtRenderVistaActual la quita al cambiar de vista.
+  const barra = document.getElementById('rtBar');
+  if (barra) barra.appendChild(rtEl('p', { className:'rt-note rt-periodo-nota', text:'Venta y stock por variante y sucursal del período ' +
     rtFmtFecha(RT_DESDE) + ' – ' + rtFmtFecha(RT_HASTA) + '.' }));
 
   rtFormularioFiltro(host);
