@@ -1,0 +1,63 @@
+/* CROMA DESIGN SYSTEM 2.0 · «Talles y colores» compacto (cds/talles-colores.js). Solo con la bandera cds-v3.
+   Hallmark (piso, escala app): colores por token, foco visible, sin transiciones, sin rotulos en mayusculas espaciadas.
+   Por talle y Por color lado a lado desde 900 px; filas de 32 px; barra doble ventas/stock en la escala del bloque. */
+:root{
+  --cds-tc-ventas:var(--cds-ink-2);
+  --cds-tc-stock:#9AA6C2;            /* barra de stock: tono frio claro, distinto de ventas sin competir con el rojo de aviso */
+  --cds-tc-pista:var(--cds-canvas);
+  --cds-tc-quiebre:var(--cds-red-600);
+  --cds-tc-fila:32px;
+}
+
+.cds-tc{display:flex;flex-direction:column;gap:var(--cds-s-3);margin-top:var(--cds-s-4);color:var(--cds-ink);font-family:var(--cds-font-ui)}
+.cds-tc-leyenda{display:flex;flex-wrap:wrap;align-items:center;gap:var(--cds-s-2) var(--cds-s-4);margin:0;font-size:var(--cds-fs-sm);color:var(--cds-ink-2)}
+.cds-tc-ley{display:inline-flex;align-items:center;gap:var(--cds-s-2);font-weight:var(--cds-fw-medium)}
+.cds-tc-ley::before{content:"";width:14px;height:6px;border-radius:var(--cds-r-pill);background:var(--cds-tc-ventas)}
+.cds-tc-ley-s::before{background:var(--cds-tc-stock)}
+.cds-tc-ley-nota{color:var(--cds-muted)}
+
+.cds-tc-grilla{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--cds-s-3);align-items:start}
+@media (min-width:900px){.cds-tc-grilla{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.cds-tc-bloque{background:var(--cds-paper);border:1px solid var(--cds-rule);border-radius:var(--cds-r-lg);padding:var(--cds-s-3) var(--cds-s-4);min-width:0}
+.cds-tc-head{display:flex;align-items:baseline;justify-content:space-between;gap:var(--cds-s-2);margin-bottom:var(--cds-s-2)}
+.cds-tc .cds-tc-titulo{margin:0;font-family:var(--cds-font-ui);font-size:var(--cds-fs-lg);font-weight:var(--cds-fw-semi);letter-spacing:0;text-transform:none;color:var(--cds-ink);overflow-wrap:break-word;min-width:0}
+.cds-tc-cuenta{font-size:var(--cds-fs-sm);color:var(--cds-muted);white-space:nowrap}
+
+.cds-tc-wrap{overflow-x:auto}
+.cds-tc-tabla{width:100%;border-collapse:collapse;font-size:var(--cds-fs-md);font-variant-numeric:tabular-nums}
+.cds-tc-tabla th{height:28px;padding:0 var(--cds-s-2);border-bottom:1px solid var(--cds-rule);font-size:var(--cds-fs-sm);font-weight:var(--cds-fw-medium);color:var(--cds-muted);text-align:left;letter-spacing:0;text-transform:none;background:transparent}
+.cds-tc-tabla td{height:var(--cds-tc-fila);padding:0 var(--cds-s-2);border-bottom:1px solid var(--cds-rule);vertical-align:middle}
+.cds-tc-tabla tbody tr:last-child td{border-bottom:0}
+.cds-tc-tabla tbody tr:hover td{background:var(--cds-canvas)}
+.cds-tc-tabla th:first-child,.cds-tc-tabla td:first-child{padding-left:0}
+.cds-tc-tabla th:last-child,.cds-tc-tabla td:last-child{padding-right:0}
+.cds-tc-nombre{font-weight:var(--cds-fw-medium);white-space:nowrap;max-width:180px;overflow:hidden;text-overflow:ellipsis}
+.cds-tc-tabla th.cds-tc-num,.cds-tc-num{text-align:right;width:72px;white-space:nowrap}
+.cds-tc-barra{width:100%;min-width:90px}
+.cds-tc-tabla tfoot td{border-top:1px solid var(--cds-rule-strong);border-bottom:0;font-weight:var(--cds-fw-semi)}
+
+/* barra doble: ventas arriba, stock abajo, misma escala dentro del bloque */
+.cds-tc-b{display:block;height:5px;border-radius:var(--cds-r-pill);background:linear-gradient(90deg,var(--c) var(--w,0%),var(--cds-tc-pista) var(--w,0%))}
+.cds-tc-b+.cds-tc-b{margin-top:var(--cds-s-1)}
+.cds-tc-b-v{--c:var(--cds-tc-ventas)}
+.cds-tc-b-s{--c:var(--cds-tc-stock)}
+
+/* con ventas y sin stock: se marca el numero (el motivo va en texto oculto para lectores) */
+.cds-tc-quiebre td.cds-tc-num:last-child{color:var(--cds-tc-quiebre);font-weight:var(--cds-fw-semi)}
+/* con stock y sin ventas: nombre atenuado, numeros intactos */
+.cds-tc-quieto .cds-tc-nombre{color:var(--cds-muted);font-weight:var(--cds-fw-regular)}
+
+.cds-tc-mas{margin-top:var(--cds-s-2);min-height:var(--cds-ctl);padding:0 var(--cds-s-3);border:1px solid var(--cds-rule-strong);border-radius:var(--cds-r-md);background:var(--cds-paper);color:var(--cds-ink);font:inherit;font-size:var(--cds-fs-sm);font-weight:var(--cds-fw-medium);cursor:pointer}
+.cds-tc-mas:hover{background:var(--cds-canvas)}
+.cds-tc-mas:focus-visible{outline:2px solid var(--cds-focus);outline-offset:2px}
+
+.cds-tc-oculto{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+
+@media (max-width:520px){
+  .cds-tc-bloque{padding:var(--cds-s-3)}
+  .cds-tc-barra{min-width:56px}
+  .cds-tc-num,.cds-tc-tabla th.cds-tc-num{width:56px}
+  .cds-tc-nombre{max-width:120px}
+}
+@media (prefers-reduced-motion:reduce){.cds-tc *{animation:none;transition:none}}

@@ -13,7 +13,7 @@
        Cuando se apruebe publicarla, basta cambiar CDS_V3_POR_DEFECTO a true. Es una preferencia de interfaz, no un dato de negocio. -->
   <script>
   (function () {
-    var CDS_V3_POR_DEFECTO = false, CLAVE = 'cds-v3', activa = CDS_V3_POR_DEFECTO, V = '20261207-1';
+    var CDS_V3_POR_DEFECTO = false, CLAVE = 'cds-v3', activa = CDS_V3_POR_DEFECTO, V = '20261217-1';
     try {
       var q = new URLSearchParams(location.search).get(CLAVE);
       if (q === '1' || q === 'on') localStorage.setItem(CLAVE, '1'); else if (q === '0' || q === 'off') localStorage.setItem(CLAVE, '0');
@@ -21,13 +21,13 @@
     } catch (e) { /* sin almacenamiento: vale el valor por defecto */ }
     if (!activa) return;
     var h = document.documentElement; h.classList.add('cds-v3');
-    ['cds/tokens.css', 'cds/componentes.css', 'cds/app-shell.css', 'cds/filtros.css', 'cds/por-accion.css', 'cds/resultados.css', 'cds/variantes.css', 'cds/seguimientos.css', 'cds/stock-ventas.css', 'cds/dashboard.css'].forEach(function (f) { var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = f + '?v=' + V; document.head.appendChild(l); });
+    ['cds/tokens.css', 'cds/componentes.css', 'cds/app-shell.css', 'cds/filtros.css', 'cds/por-accion.css', 'cds/resultados.css', 'cds/variantes.css', 'cds/seguimientos.css', 'cds/stock-ventas.css', 'cds/dashboard.css', 'cds/talles-colores.css'].forEach(function (f) { var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = f + '?v=' + V; document.head.appendChild(l); });
     var fu = document.createElement('link'); fu.rel = 'stylesheet'; fu.href = 'https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap'; document.head.appendChild(fu);
     var s = document.createElement('script'); s.src = 'cds/shell.js?v=' + V; s.defer = true; document.head.appendChild(s);
     var sf = document.createElement('script'); sf.src = 'cds/filtros.js?v=' + V; sf.defer = true; document.head.appendChild(sf); /* Etapa B1: filtros pendientes/aplicados de Oportunidades */
     var sd = document.createElement('script'); sd.src = 'cds/dashboard.js?v=' + V; sd.defer = true; document.head.appendChild(sd); /* Dashboard: rediseño etapa 1 */
     var sp = document.createElement('script'); sp.src = 'cds/por-accion.js?v=' + V; sp.defer = true; document.head.appendChild(sp); /* Etapa B2: vista Por acción / Lista */
-    ['cds/resultados.js', 'cds/detalle.js', 'cds/variantes.js', 'cds/stock-ventas.js'].forEach(function (f) { var sr = document.createElement('script'); sr.src = f + '?v=' + V; sr.defer = true; document.head.appendChild(sr); }); /* Etapa B3: tabla, tarjetas y detalle */
+    ['cds/resultados.js', 'cds/detalle.js', 'cds/variantes.js', 'cds/stock-ventas.js', 'cds/talles-colores.js'].forEach(function (f) { var sr = document.createElement('script'); sr.src = f + '?v=' + V; sr.defer = true; document.head.appendChild(sr); }); /* Etapa B3: tabla, tarjetas y detalle */
     ['cds/seguimientos-api.js', 'cds/seguimientos.js'].forEach(function (f) { var sg = document.createElement('script'); sg.src = f + '?v=' + V; sg.async = false; document.head.appendChild(sg); }); /* Etapa D1B: «Mis seguimientos» (se activa solo si el servidor lo habilita para esta persona; async=false conserva el orden) */
   })();
   </script>
@@ -4341,8 +4341,9 @@ async function rtCargarCompleto() {
 
 // ── Talles y colores ─────────────────────────────────────────────────────────
 function renderRTTallesColores(host) {
-  host.appendChild(rtEl('h3', { text:'Talles y colores', className:'rt-subtitulo' }));
-  host.appendChild(rtEl('p', { className:'rt-note', text:'Buscá y analizá talles y colores reales del período ' +
+  // Igual que Stock Ventas: sin titulo (ya lo dice el menu) y la aclaracion dentro de la barra del periodo; rtRenderVistaActual la quita al cambiar de vista.
+  const barra = document.getElementById('rtBar');
+  if (barra) barra.appendChild(rtEl('p', { className:'rt-note rt-periodo-nota', text:'Ventas y stock por talle y por color del período ' +
     rtFmtFecha(RT_DESDE) + ' – ' + rtFmtFecha(RT_HASTA) + '.' }));
 
   rtFormularioFiltro(host);
@@ -4387,6 +4388,15 @@ function renderRTTallesColores(host) {
     c.ventas += f.Ventas_total; c.stock += f.Stock_total;
     porColor.set(cKey, c);
   });
+
+  // cds-v3: misma informacion, presentacion compacta (bloques lado a lado, barra ventas/stock, totales). Sin la bandera no existe y sigue lo de abajo.
+  if (window.CDS_TALLES_COLORES) {
+    window.CDS_TALLES_COLORES.render(host, {
+      talles: Array.from(porTalle.entries()).sort((a,b) => sizeSort(a[0], b[0])).map(([talle, v]) => ({ nombre: talle, ventas: v.ventas, stock: v.stock })),
+      colores: Array.from(porColor.values()).sort((a,b) => b.ventas - a.ventas)
+    });
+    return;
+  }
 
   host.appendChild(rtEl('h4', { text:'Por talle', className:'rt-subtitulo' }));
   host.appendChild(rtTabla(
