@@ -13,7 +13,7 @@
        Cuando se apruebe publicarla, basta cambiar CDS_V3_POR_DEFECTO a true. Es una preferencia de interfaz, no un dato de negocio. -->
   <script>
   (function () {
-    var CDS_V3_POR_DEFECTO = false, CLAVE = 'cds-v3', activa = CDS_V3_POR_DEFECTO, V = '20261217-1';
+    var CDS_V3_POR_DEFECTO = false, CLAVE = 'cds-v3', activa = CDS_V3_POR_DEFECTO, V = '20261217-2';
     try {
       var q = new URLSearchParams(location.search).get(CLAVE);
       if (q === '1' || q === 'on') localStorage.setItem(CLAVE, '1'); else if (q === '0' || q === 'off') localStorage.setItem(CLAVE, '0');
@@ -21,13 +21,13 @@
     } catch (e) { /* sin almacenamiento: vale el valor por defecto */ }
     if (!activa) return;
     var h = document.documentElement; h.classList.add('cds-v3');
-    ['cds/tokens.css', 'cds/componentes.css', 'cds/app-shell.css', 'cds/filtros.css', 'cds/por-accion.css', 'cds/resultados.css', 'cds/variantes.css', 'cds/seguimientos.css', 'cds/stock-ventas.css', 'cds/dashboard.css', 'cds/talles-colores.css'].forEach(function (f) { var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = f + '?v=' + V; document.head.appendChild(l); });
+    ['cds/tokens.css', 'cds/componentes.css', 'cds/app-shell.css', 'cds/filtros.css', 'cds/por-accion.css', 'cds/resultados.css', 'cds/variantes.css', 'cds/seguimientos.css', 'cds/stock-ventas.css', 'cds/dashboard.css', 'cds/talles-colores.css', 'cds/productos.css'].forEach(function (f) { var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = f + '?v=' + V; document.head.appendChild(l); });
     var fu = document.createElement('link'); fu.rel = 'stylesheet'; fu.href = 'https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap'; document.head.appendChild(fu);
     var s = document.createElement('script'); s.src = 'cds/shell.js?v=' + V; s.defer = true; document.head.appendChild(s);
     var sf = document.createElement('script'); sf.src = 'cds/filtros.js?v=' + V; sf.defer = true; document.head.appendChild(sf); /* Etapa B1: filtros pendientes/aplicados de Oportunidades */
     var sd = document.createElement('script'); sd.src = 'cds/dashboard.js?v=' + V; sd.defer = true; document.head.appendChild(sd); /* Dashboard: rediseño etapa 1 */
     var sp = document.createElement('script'); sp.src = 'cds/por-accion.js?v=' + V; sp.defer = true; document.head.appendChild(sp); /* Etapa B2: vista Por acción / Lista */
-    ['cds/resultados.js', 'cds/detalle.js', 'cds/variantes.js', 'cds/stock-ventas.js', 'cds/talles-colores.js'].forEach(function (f) { var sr = document.createElement('script'); sr.src = f + '?v=' + V; sr.defer = true; document.head.appendChild(sr); }); /* Etapa B3: tabla, tarjetas y detalle */
+    ['cds/resultados.js', 'cds/detalle.js', 'cds/variantes.js', 'cds/stock-ventas.js', 'cds/talles-colores.js', 'cds/productos.js'].forEach(function (f) { var sr = document.createElement('script'); sr.src = f + '?v=' + V; sr.defer = true; document.head.appendChild(sr); }); /* Etapa B3: tabla, tarjetas y detalle */
     ['cds/seguimientos-api.js', 'cds/seguimientos.js'].forEach(function (f) { var sg = document.createElement('script'); sg.src = f + '?v=' + V; sg.async = false; document.head.appendChild(sg); }); /* Etapa D1B: «Mis seguimientos» (se activa solo si el servidor lo habilita para esta persona; async=false conserva el orden) */
   })();
   </script>
@@ -3909,6 +3909,8 @@ function rtProductosKPIs(host, filas) {
   const ventas = filas.reduce((a, f) => a + (f.Ventas_total || 0), 0);
   const stock = filas.reduce((a, f) => a + (f.Stock_total || 0), 0);
 
+  // cds-v3: los mismos cuatro valores en una franja baja. Sin la bandera no existe y siguen las tarjetas.
+  if (window.CDS_PRODUCTOS) { window.CDS_PRODUCTOS.kpis(host, { productos: productosUnicos.size, variantes: variantesUnicas.size, ventas, stock }); return; }
   const kpis = rtEl('div', { className:'rt-kpis rt-productos-kpis' });
   kpis.appendChild(rtTarjetaKPI({ label:'Productos base encontrados', valor:productosUnicos.size, icon:'shirt' }));
   kpis.appendChild(rtTarjetaKPI({ label:'Variantes encontradas', valor:variantesUnicas.size, icon:'barChart3' }));
@@ -4112,10 +4114,14 @@ function rtProductosDetalle(g) {
 }
 
 function rtProductosTabla(host, grupos) {
-  const head = rtEl('div', { className:'rt-panel-head' });
-  head.appendChild(rtEl('h3', { text:'Productos', className:'rt-subtitulo' }));
-  head.appendChild(rtEl('span', { className:'rt-note', text: nf.format(grupos.length) + (grupos.length === 1 ? ' producto encontrado' : ' productos encontrados') }));
-  host.appendChild(head);
+  const cdsP = window.CDS_PRODUCTOS || null; // cds-v3: sin titulo, contador en la barra de busqueda y barra ventas/stock por fila
+  const textoCuenta = nf.format(grupos.length) + (grupos.length === 1 ? ' producto encontrado' : ' productos encontrados');
+  if (!cdsP) {
+    const head = rtEl('div', { className:'rt-panel-head' });
+    head.appendChild(rtEl('h3', { text:'Productos', className:'rt-subtitulo' }));
+    head.appendChild(rtEl('span', { className:'rt-note', text: textoCuenta }));
+    host.appendChild(head);
+  }
 
   const toolbar = rtEl('div', { className:'rt-productos-toolbar' });
   const searchWrap = rtEl('div', { className:'rt-productos-search' });
@@ -4143,6 +4149,7 @@ function rtProductosTabla(host, grupos) {
     searchWrap.appendChild(clear);
   }
   toolbar.appendChild(searchWrap);
+  if (cdsP) toolbar.appendChild(rtEl('span', { className:'cds-pr-cuenta', text: textoCuenta }));
 
   const filasSel = rtEl('div', { className:'rt-productos-filas-sel' });
   filasSel.appendChild(rtEl('label', { text:'Filas por página', attrs:{ for:'rtProductosFilas' } }));
@@ -4184,12 +4191,14 @@ function rtProductosTabla(host, grupos) {
   trh.appendChild(rtEl('th', { text:'Subrubro' }));
   trh.appendChild(rtProductosThOrdenable('Ventas', 'ventas', RT_PRODUCTOS_ORDEN, () => rtProductosOrdenarPor('ventas')));
   trh.appendChild(rtProductosThOrdenable('Stock', 'stock', RT_PRODUCTOS_ORDEN, () => rtProductosOrdenarPor('stock')));
+  if (cdsP) trh.appendChild(cdsP.thBarra());
   trh.appendChild(rtProductosThOrdenable('Variantes', 'variantes', RT_PRODUCTOS_ORDEN, () => rtProductosOrdenarPor('variantes')));
   trh.appendChild(rtProductosThOrdenable('Último ingreso', 'ultimoIngreso', RT_PRODUCTOS_ORDEN, () => rtProductosOrdenarPor('ultimoIngreso')));
   thead.appendChild(trh);
   table.appendChild(thead);
 
   const tbody = rtEl('tbody');
+  const maxBarra = cdsP ? cdsP.maximo(filtrados) : 0; // misma escala para todas las paginas del filtro
   pagina.forEach(g => {
     const abierto = RT_PRODUCTOS_EXPANDIDO === g.codigo;
     const tr = rtEl('tr', { className:'rt-productos-fila-expandible' + (abierto ? ' rt-productos-fila-activa' : '') });
@@ -4208,7 +4217,9 @@ function rtProductosTabla(host, grupos) {
     tr.appendChild(rtEl('td', { text: g.rubro || '—' }));
     tr.appendChild(rtEl('td', { text: g.subrubro || '—' }));
     tr.appendChild(rtEl('td', { className:'nr', text: nf.format(g.ventas) }));
-    tr.appendChild(rtEl('td', { className:'nr', text: nf.format(g.stock) }));
+    const tdStock = rtEl('td', { className:'nr', text: nf.format(g.stock) });
+    tr.appendChild(tdStock);
+    if (cdsP) { cdsP.marcarQuiebre(tdStock, g); tr.appendChild(cdsP.celdaBarra(g, maxBarra)); }
     tr.appendChild(rtEl('td', { className:'nr', text: nf.format(g.variantes) }));
     tr.appendChild(rtEl('td', { text: g.ultimoIngreso ? rtFmtFecha(g.ultimoIngreso) : '—' }));
     tr.addEventListener('click', () => rtProductosExpandir(g.codigo));
@@ -4217,7 +4228,7 @@ function rtProductosTabla(host, grupos) {
 
     if (abierto) {
       const trDetalle = rtEl('tr', { className:'rt-productos-detalle-fila' });
-      const td = rtEl('td', { attrs:{ colspan:'9' } });
+      const td = rtEl('td', { attrs:{ colspan: cdsP ? '10' : '9' } });
       td.appendChild(rtProductosDetalle(g));
       trDetalle.appendChild(td);
       tbody.appendChild(trDetalle);
@@ -4240,8 +4251,9 @@ function rtProductosTabla(host, grupos) {
 }
 
 function renderRTProductos(host) {
-  host.appendChild(rtEl('h3', { text:'Análisis de productos', className:'rt-subtitulo' }));
-  host.appendChild(rtEl('p', { className:'rt-note', text:'Buscá y analizá productos reales del período ' +
+  // Igual que Stock Ventas y Talles y colores: sin titulo (ya lo dice el menu) y la aclaracion dentro de la barra del periodo.
+  const barra = document.getElementById('rtBar');
+  if (barra) barra.appendChild(rtEl('p', { className:'rt-note rt-periodo-nota', text:'Ventas y stock por producto del período ' +
     rtFmtFecha(RT_DESDE) + ' – ' + rtFmtFecha(RT_HASTA) + '.' }));
 
   rtFormularioFiltro(host);

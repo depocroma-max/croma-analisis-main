@@ -1,0 +1,33 @@
+/* CROMA DESIGN SYSTEM 2.0 · «Productos» compacto (cds/productos.js). Solo con la bandera cds-v3.
+   Hallmark (piso, escala app): colores por token, sin transiciones, sin rotulos en mayusculas espaciadas.
+   Franja de indicadores baja (como el Dashboard), buscador y contador en una linea, barra doble ventas/stock por producto.
+   Las barras reutilizan .cds-tc-b y los tokens --cds-tc-* de cds/talles-colores.css. */
+
+.cds-pr-franja{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:var(--cds-s-4) 0 var(--cds-s-3);padding:var(--cds-s-3) 0;background:var(--cds-paper);border:1px solid var(--cds-rule);border-radius:var(--cds-r-lg);font-family:var(--cds-font-ui);color:var(--cds-ink)}
+.cds-pr-ind{display:flex;flex-direction:column;gap:var(--cds-s-0);padding:0 var(--cds-s-5);min-width:0}
+.cds-pr-ind+.cds-pr-ind{border-left:1px solid var(--cds-rule)}
+.cds-pr-ind-t{font-size:var(--cds-fs-sm);font-weight:var(--cds-fw-semi);color:var(--cds-ink-2)}
+.cds-pr-ind-v{font-size:var(--cds-fs-2xl);line-height:var(--cds-lh-tight);font-variant-numeric:tabular-nums}
+.cds-pr-ind-p{font-size:var(--cds-fs-xs);color:var(--cds-muted);overflow-wrap:break-word}
+@media (max-width:700px){
+  .cds-pr-franja{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:var(--cds-s-3)}
+  .cds-pr-ind:nth-child(3){border-left:0}
+}
+
+/* encabezado de la tabla: buscador, contador y filas por pagina en una sola linea */
+html.cds-v3 .rt-productos-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:var(--cds-s-2) var(--cds-s-4);margin-bottom:var(--cds-s-2)}
+html.cds-v3 .rt-productos-toolbar .rt-productos-filas-sel{display:flex;flex-direction:row;align-items:center;gap:var(--cds-s-2)}
+html.cds-v3 .rt-productos-toolbar .rt-productos-filas-sel label{margin:0;font-size:var(--cds-fs-sm);font-weight:var(--cds-fw-regular);color:var(--cds-muted);text-transform:none;letter-spacing:0;white-space:nowrap}
+html.cds-v3 .rt-productos-toolbar .cds-pr-cuenta{margin:0 auto 0 0;font-size:var(--cds-fs-sm);color:var(--cds-muted);white-space:nowrap}
+
+/* filas mas bajas y barra doble */
+html.cds-v3 .rt-productos-fila-expandible td{padding-top:var(--cds-s-2);padding-bottom:var(--cds-s-2)}
+.cds-pr-barra{width:18%;min-width:120px}
+th.cds-pr-barra{white-space:nowrap}
+.cds-pr-ley{display:inline-flex;align-items:center;gap:var(--cds-s-1);margin-right:var(--cds-s-3);font-weight:var(--cds-fw-medium);text-transform:none;letter-spacing:0}
+.cds-pr-ley::before{content:"";width:12px;height:5px;border-radius:var(--cds-r-pill);background:var(--cds-tc-ventas)}
+.cds-pr-ley-s::before{background:var(--cds-tc-stock)}
+.cds-pr-quiebre{color:var(--cds-tc-quiebre);font-weight:var(--cds-fw-semi)}
+
+@media (max-width:700px){.cds-pr-barra{min-width:80px}}
+@media (prefers-reduced-motion:reduce){.cds-pr-franja *{animation:none;transition:none}}
