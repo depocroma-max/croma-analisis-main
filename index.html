@@ -3488,19 +3488,14 @@ function rtMarcaDetalle(host, m) {
   panel.appendChild(grid);
 
   const ctaWrap = rtEl('div', { className:'rt-marcas-detalle-cta' });
-  if (m.esSinMarca) {
-    // "Sin marca" es un fallback de UI para nombre_marca='' -- /analisis/stock-ventas
-    // filtra con LIKE, no matchea la cadena vacia real, asi que navegar con
-    // { marca:'Sin marca' } no encontraria esos productos. Se explica en vez de navegar,
-    // sin tocar el backend ni el contrato del filtro.
-    ctaWrap.appendChild(rtEl('p', { className:'rt-note', text:
-      'Estos productos no tienen una marca válida asignada en el catálogo — no se puede filtrar Productos por este valor.' }));
-  } else {
-    const btnVer = rtBotonIcono('btn-primary', 'search', 'Ver productos de esta marca');
+  {
+    // «Sin marca» (nombre_marca vacio) se filtra con RT_SIN_MARCA: rtFiltroAParams lo manda a la API como valor reservado.
+    if (m.esSinMarca) ctaWrap.appendChild(rtEl('p', { className:'rt-note', text:'Estos productos no tienen marca asignada en el catálogo de Sysneo.' }));
+    const btnVer = rtBotonIcono('btn-primary', 'search', m.esSinMarca ? 'Ver productos sin marca' : 'Ver productos de esta marca');
     // Reutiliza rtAplicarFiltroYVer (ya existente, usado por Marcas/Rubros/Subrubros) --
     // aplica { marca } como filtro y navega a Productos con paginacion, sin consulta masiva
     // sin filtro. No se duplica logica de filtros entre Marcas y Productos.
-    btnVer.addEventListener('click', () => rtAplicarFiltroYVer({ marca: [m.marca] }, 'Marcas'));
+    btnVer.addEventListener('click', () => rtAplicarFiltroYVer({ marca: [m.esSinMarca ? RT_SIN_MARCA : m.marca] }, 'Marcas'));
     ctaWrap.appendChild(btnVer);
   }
   panel.appendChild(ctaWrap);
@@ -3753,6 +3748,9 @@ function rtFiltroBorradorLimpiarCampo(campo) {
 // nombre a codigo. `omitir` lo usa Oportunidades para no mandar talle/color: opera a
 // nivel PRODUCTO, no variante, esos filtros no tendrian efecto ahi (ver coincideCatalogo
 // en croma-api/routes/analisis.js).
+// «Sin marca» (2026-12-17): opcion del filtro de marca para encontrar articulos sin marca asignada en Sysneo (marca vacia).
+// En la interfaz se ve como «Sin marca»; a la API viaja como el valor reservado RT_SIN_MARCA_API (croma-api: SIN_MARCA).
+const RT_SIN_MARCA = 'Sin marca', RT_SIN_MARCA_API = '__SIN_MARCA__';
 function rtFiltroAParams(params, filtro, omitir) {
   if (!filtro) return;
   Object.keys(filtro).forEach(k => {
@@ -3764,6 +3762,8 @@ function rtFiltroAParams(params, filtro, omitir) {
     if (k === 'color') {
       const codigos = v.map(rtColorNombreACodigo).filter(Boolean);
       if (codigos.length) params.set('color', codigos.join(','));
+    } else if (k === 'marca') {
+      params.set('marca', v.map(m => m === RT_SIN_MARCA ? RT_SIN_MARCA_API : m).join(','));
     } else {
       params.set(k, v.join(','));
     }
@@ -3837,7 +3837,7 @@ function rtFormularioFiltro(host, alAplicar, opts) {
     form.appendChild(fc);
   };
 
-  const opcionesMarca = RT_CATALOGO ? RT_CATALOGO.marcas : [];
+  const opcionesMarca = RT_CATALOGO ? [RT_SIN_MARCA, ...RT_CATALOGO.marcas] : []; // «Sin marca» primero: articulos sin marca asignada
   const opcionesRubro = RT_CATALOGO ? RT_CATALOGO.rubros : [];
   const opcionesSubrubro = rtFiltroOpcionesSubrubro();
   const opcionesTalle = rtFiltroOpcionesTalle();
