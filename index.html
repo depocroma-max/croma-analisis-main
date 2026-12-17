@@ -13,7 +13,7 @@
        Cuando se apruebe publicarla, basta cambiar CDS_V3_POR_DEFECTO a true. Es una preferencia de interfaz, no un dato de negocio. -->
   <script>
   (function () {
-    var CDS_V3_POR_DEFECTO = false, CLAVE = 'cds-v3', activa = CDS_V3_POR_DEFECTO, V = '20261217-2';
+    var CDS_V3_POR_DEFECTO = false, CLAVE = 'cds-v3', activa = CDS_V3_POR_DEFECTO, V = '20261217-3';
     try {
       var q = new URLSearchParams(location.search).get(CLAVE);
       if (q === '1' || q === 'on') localStorage.setItem(CLAVE, '1'); else if (q === '0' || q === 'off') localStorage.setItem(CLAVE, '0');
@@ -21,13 +21,13 @@
     } catch (e) { /* sin almacenamiento: vale el valor por defecto */ }
     if (!activa) return;
     var h = document.documentElement; h.classList.add('cds-v3');
-    ['cds/tokens.css', 'cds/componentes.css', 'cds/app-shell.css', 'cds/filtros.css', 'cds/por-accion.css', 'cds/resultados.css', 'cds/variantes.css', 'cds/seguimientos.css', 'cds/stock-ventas.css', 'cds/dashboard.css', 'cds/talles-colores.css', 'cds/productos.css'].forEach(function (f) { var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = f + '?v=' + V; document.head.appendChild(l); });
+    ['cds/tokens.css', 'cds/componentes.css', 'cds/app-shell.css', 'cds/filtros.css', 'cds/por-accion.css', 'cds/resultados.css', 'cds/variantes.css', 'cds/seguimientos.css', 'cds/stock-ventas.css', 'cds/dashboard.css', 'cds/talles-colores.css', 'cds/productos.css', 'cds/marcas.css'].forEach(function (f) { var l = document.createElement('link'); l.rel = 'stylesheet'; l.href = f + '?v=' + V; document.head.appendChild(l); });
     var fu = document.createElement('link'); fu.rel = 'stylesheet'; fu.href = 'https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap'; document.head.appendChild(fu);
     var s = document.createElement('script'); s.src = 'cds/shell.js?v=' + V; s.defer = true; document.head.appendChild(s);
     var sf = document.createElement('script'); sf.src = 'cds/filtros.js?v=' + V; sf.defer = true; document.head.appendChild(sf); /* Etapa B1: filtros pendientes/aplicados de Oportunidades */
     var sd = document.createElement('script'); sd.src = 'cds/dashboard.js?v=' + V; sd.defer = true; document.head.appendChild(sd); /* Dashboard: rediseño etapa 1 */
     var sp = document.createElement('script'); sp.src = 'cds/por-accion.js?v=' + V; sp.defer = true; document.head.appendChild(sp); /* Etapa B2: vista Por acción / Lista */
-    ['cds/resultados.js', 'cds/detalle.js', 'cds/variantes.js', 'cds/stock-ventas.js', 'cds/talles-colores.js', 'cds/productos.js'].forEach(function (f) { var sr = document.createElement('script'); sr.src = f + '?v=' + V; sr.defer = true; document.head.appendChild(sr); }); /* Etapa B3: tabla, tarjetas y detalle */
+    ['cds/resultados.js', 'cds/detalle.js', 'cds/variantes.js', 'cds/stock-ventas.js', 'cds/talles-colores.js', 'cds/productos.js', 'cds/marcas.js'].forEach(function (f) { var sr = document.createElement('script'); sr.src = f + '?v=' + V; sr.defer = true; document.head.appendChild(sr); }); /* Etapa B3: tabla, tarjetas y detalle */
     ['cds/seguimientos-api.js', 'cds/seguimientos.js'].forEach(function (f) { var sg = document.createElement('script'); sg.src = f + '?v=' + V; sg.async = false; document.head.appendChild(sg); }); /* Etapa D1B: «Mis seguimientos» (se activa solo si el servidor lo habilita para esta persona; async=false conserva el orden) */
   })();
   </script>
@@ -3214,6 +3214,24 @@ function renderRTMarcas(host) {
   if (!datos.length) return rtEstado(host, 'vacio', 'Sin marcas con actividad en el período.');
 
   const truncado = (RT_RESUMEN.por_marca || []).length >= 100;
+
+  // cds-v3: franja, atajos (Crecen/Caen/Sobrestock/Por quedarse cortas) y una tabla con año anterior, dias de stock y peso en
+  // ventas/stock. Todo sale de RT_RESUMEN y RT_RESUMEN_ANTERIOR (ya pedidos): ninguna consulta nueva. Sin la bandera no existe.
+  if (window.CDS_MARCAS) {
+    const barra = document.getElementById('rtBar');
+    if (barra) barra.appendChild(rtEl('p', { className:'rt-note rt-periodo-nota', text:'Ventas y stock por marca del período ' +
+      rtFmtFecha(RT_DESDE) + ' – ' + rtFmtFecha(RT_HASTA) + '.' }));
+    window.CDS_MARCAS.render(host, {
+      datos, truncado, totales: RT_RESUMEN.totales,
+      anterior: RT_RESUMEN_ANTERIOR,
+      anteriorEstado: RT_RESUMEN_ANTERIOR_LOADING ? 'cargando' : (RT_RESUMEN_ANTERIOR ? 'ok' : 'error'),
+      dias: Math.round((Date.parse(RT_HASTA + 'T00:00:00Z') - Date.parse(RT_DESDE + 'T00:00:00Z')) / 86400000) + 1,
+      seleccionada: RT_MARCAS_SELECCIONADA,
+      onSeleccionar: rtMarcasSeleccionar,
+      detalle: rtMarcaDetalle,
+    });
+    return;
+  }
 
   const header = rtEl('div', { className:'rt-marcas-header' });
   header.appendChild(rtEl('h3', { text:'Análisis por marca', className:'rt-subtitulo' }));

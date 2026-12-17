@@ -1,0 +1,53 @@
+/* CROMA DESIGN SYSTEM 2.0 · «Marcas» (cds/marcas.js). Solo con la bandera cds-v3.
+   Hallmark (piso, escala app): colores por token, foco visible, sin transiciones, sin rotulos en mayusculas espaciadas.
+   Reutiliza la franja de cds/productos.css (.cds-pr-*) y las barras de cds/talles-colores.css (.cds-tc-b). */
+:root{
+  --cds-mc-sube:var(--cds-st-rendimiento-ink);
+  --cds-mc-baja:var(--cds-red-600);
+  --cds-mc-alerta:var(--cds-st-estancados-ink);
+}
+
+.cds-mc{display:flex;flex-direction:column;gap:var(--cds-s-3);font-family:var(--cds-font-ui);color:var(--cds-ink)}
+.cds-mc .cds-mc-franja{margin:0}
+.cds-mc-nota{margin:0;font-size:var(--cds-fs-sm);color:var(--cds-muted)}
+
+.cds-mc-atajos{display:flex;flex-wrap:wrap;gap:var(--cds-s-2)}
+.cds-mc-atajo{display:inline-flex;align-items:center;gap:var(--cds-s-2);min-height:var(--cds-ctl);padding:0 var(--cds-s-3);border:1px solid var(--cds-rule-strong);border-radius:var(--cds-r-pill);background:var(--cds-paper);color:var(--cds-ink);font:inherit;font-size:var(--cds-fs-sm);font-weight:var(--cds-fw-medium);cursor:pointer}
+.cds-mc-atajo:hover:not(:disabled){background:var(--cds-canvas)}
+.cds-mc-atajo[aria-pressed=true]{background:var(--cds-ink);border-color:var(--cds-ink);color:var(--cds-paper)}
+.cds-mc-atajo:disabled{cursor:default;color:var(--cds-muted);border-color:var(--cds-rule)}
+.cds-mc-atajo-n{font-variant-numeric:tabular-nums;color:inherit;opacity:.75}
+
+.cds-mc-tool{display:flex;flex-wrap:wrap;align-items:center;gap:var(--cds-s-2) var(--cds-s-4)}
+.cds-mc-buscar{min-height:var(--cds-ctl);width:min(320px,100%);padding:0 var(--cds-s-3);border:1px solid var(--cds-rule-strong);border-radius:var(--cds-r-md);background:var(--cds-paper);color:var(--cds-ink);font:inherit;font-size:var(--cds-fs-md)}
+.cds-mc-cuenta{font-size:var(--cds-fs-sm);color:var(--cds-muted)}
+
+.cds-mc-wrap{overflow-x:auto;background:var(--cds-paper);border:1px solid var(--cds-rule);border-radius:var(--cds-r-lg)}
+.cds-mc-tabla{width:100%;border-collapse:collapse;font-size:var(--cds-fs-md);font-variant-numeric:tabular-nums}
+.cds-mc-tabla th{height:36px;padding:0 var(--cds-s-3);border-bottom:1px solid var(--cds-rule);text-align:left;font-weight:var(--cds-fw-medium);white-space:nowrap;background:transparent}
+.cds-mc-tabla td{height:36px;padding:0 var(--cds-s-3);border-bottom:1px solid var(--cds-rule);white-space:nowrap}
+.cds-mc-tabla .cds-mc-num{text-align:right}
+.cds-mc-orden{min-height:32px;padding:0;border:0;background:transparent;color:var(--cds-muted);font:inherit;font-size:var(--cds-fs-sm);font-weight:var(--cds-fw-medium);text-transform:none;letter-spacing:0;cursor:pointer}
+th[aria-sort=ascending] .cds-mc-orden,th[aria-sort=descending] .cds-mc-orden{color:var(--cds-ink)}
+.cds-mc-flecha{font-size:var(--cds-fs-xs)}
+.cds-mc-fila{cursor:pointer}
+.cds-mc-fila:hover td{background:var(--cds-canvas)}
+.cds-mc-activa td{background:var(--cds-canvas-2)}
+.cds-mc-marca{font-weight:var(--cds-fw-medium);max-width:220px;overflow:hidden;text-overflow:ellipsis}
+.cds-mc-detalle td{height:auto;padding:var(--cds-s-3);white-space:normal;background:var(--cds-canvas)}
+.cds-mc-detalle .card{margin:0}
+
+.cds-mc-sube{color:var(--cds-mc-sube);font-weight:var(--cds-fw-semi)}
+.cds-mc-baja{color:var(--cds-mc-baja);font-weight:var(--cds-fw-semi)}
+.cds-mc-alerta{color:var(--cds-mc-alerta);font-weight:var(--cds-fw-semi)}
+.cds-mc-muted{color:var(--cds-muted)}
+.cds-mc-vacio{margin:0;padding:var(--cds-s-5);background:var(--cds-paper);border:1px solid var(--cds-rule);border-radius:var(--cds-r-lg);color:var(--cds-ink-2)}
+
+.cds-mc-atajo:focus-visible,.cds-mc-buscar:focus-visible,.cds-mc-orden:focus-visible,.cds-mc-fila:focus-visible{outline:2px solid var(--cds-focus);outline-offset:2px}
+.cds-mc-fila:focus-visible{outline-offset:-2px}
+@media (prefers-reduced-motion:reduce){.cds-mc *{animation:none;transition:none}}
+/* la columna Marca queda fija al desplazar la tabla en horizontal (celular y tablet) */
+.cds-mc-tabla th:first-child,.cds-mc-tabla td.cds-mc-marca{position:sticky;left:0;z-index:1;background:var(--cds-paper)}
+.cds-mc-fila:hover td.cds-mc-marca{background:var(--cds-canvas)}
+.cds-mc-activa td.cds-mc-marca{background:var(--cds-canvas-2)}
+@media (max-width:700px){.cds-mc-marca{max-width:130px}}
