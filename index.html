@@ -165,11 +165,23 @@
        debajo de 700px se muestran tarjetas apiladas (.rt-rot-cards-mobile) en vez de la
        tabla (.rt-rot-tabla-desktop), nunca las dos a la vez (pedido explicito 2026-07-22).
     */
+    /* Desde 2026-12-21 se dibuja SOLO una de las dos vistas (matchMedia en renderRTRotacionesSugeridas): antes
+       las dos convivian en el DOM (~33 nodos por linea) y CSS ocultaba una. Las reglas quedan como respaldo. */
     .rt-rot-cards-mobile{display:none}
     @media (max-width:700px){
       .rt-rot-tabla-desktop{display:none}
       .rt-rot-cards-mobile{display:flex;flex-direction:column;gap:10px}
     }
+    /* Carga sin reconstruir (2026-12-21): la lista anterior queda visible pero atenuada y no editable hasta que
+       llega la respuesta; nunca se dibuja una lista que contradiga el filtro elegido. */
+    .rt-rot-resultados.rt-rot-cargando{opacity:.45;pointer-events:none;transition:opacity .15s}
+    .rt-rot-actualizando{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600;color:var(--gray-500,#555);padding:6px 0}
+    .rt-rot-actualizando[hidden]{display:none}
+    .rt-rot-actualizando .spinner{width:16px;height:16px;border-width:2px;margin:0}
+    .rt-rot-aviso{border:1px solid var(--warning,#c77700);background:color-mix(in srgb, var(--warning,#c77700) 10%, transparent);border-radius:10px;
+      padding:10px 14px;font-size:12.5px;line-height:1.5;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+    .rt-rot-aviso strong{font-weight:700}
+    .rt-rot-info{font-size:12px;color:var(--gray-500,#555);line-height:1.5}
     .rt-rot-item-card{border:1px solid var(--gray-100);border-radius:10px;padding:12px;
       display:flex;flex-direction:column;gap:8px}
     .rt-rot-item-cabecera{display:flex;align-items:flex-start;gap:8px}
@@ -1147,6 +1159,12 @@ let RT_ROTACIONES_HISTORIAL_FILTRO = { estado:'', desde:'', hasta:'', origen:'',
 let RT_ROTACIONES_HISTORIAL_OFFSET = 0;
 const RT_ROTACIONES_HISTORIAL_LIMIT = 50;
 let RT_ROTACIONES_ENVIANDO = false; // evita doble click mientras el POST esta en curso
+// 2026-12-21: cada pedido del plan lleva un numero; solo el ULTIMO puede escribir RT_ROTACIONES o apagar
+// RT_ROTACIONES_LOADING (una respuesta vieja que llega tarde se descarta, aunque no se haya podido abortar).
+let RT_ROTACIONES_SEQ = 0;
+let RT_ROTACIONES_CLAVE_FILTRO = null; // filtro con el que se pidio el RT_ROTACIONES que esta en pantalla
+let RT_ROTACIONES_AVISO_SELECCION = ''; // resultado de la ultima conciliacion de la seleccion con el plan vigente
+let RT_ROTACIONES_MQ = null; // matchMedia del corte tabla/tarjetas (700px)
 let RT_RESUMEN = null, RT_RESUMEN_LOADING = false, RT_RESUMEN_ERROR = null, RT_RESUMEN_ABORT = null;
 // Resumen del "mismo periodo, año anterior" (mismas fechas de RT_DESDE/RT_HASTA, un año
 // antes) -- solo alimenta los deltas de comparacion del dashboard. Se pide en paralelo a
@@ -1464,33 +1482,103 @@ function rtRotacionesQueryParams() {
   return params;
 }
 
+// Pide el plan (global o filtrado) al backend. Cambiar un filtro NO recalcula nada en Sysneo: el backend filtra el
+// plan vigente que tiene en memoria (ver GET /analisis/rotaciones); solo "Actualizar stock" (refresh) vuelve a
+// consultar Sysneo, y el backend recalcula solo si cambiaron los envios.
+// opts.refresh: "Actualizar stock". opts.silencioso: no tocar la pantalla al empezar (recarga tras completar/
+// cancelar/reactivar desde Enviadas). Devuelve true si este pedido fue el que quedo vigente y trajo datos.
 async function rtCargarRotaciones(opts) {
   const refresh = !!(opts && opts.refresh);
   if (RT_ROTACIONES_ABORT) RT_ROTACIONES_ABORT.abort();
   const controller = new AbortController();
   RT_ROTACIONES_ABORT = controller;
+  const seq = ++RT_ROTACIONES_SEQ;
+  const claveFiltro = JSON.stringify(RT_ROTACIONES_FILTRO);
   RT_ROTACIONES_LOADING = true; RT_ROTACIONES_ERROR = null;
   if (refresh) {
     // "Actualizar stock": nunca conservar seleccion/cantidades editadas sobre un stock
     // que ya puede haber cambiado (pedido explicito del usuario).
     RT_ROTACIONES_SELECCION = new Map(); RT_ROTACIONES_CANTIDADES = new Map();
-    RT_ROTACIONES_EXPANDIDO = null; RT_ROTACIONES_TEXTO = '';
+    RT_ROTACIONES_EXPANDIDO = null; RT_ROTACIONES_TEXTO = ''; RT_ROTACIONES_AVISO_SELECCION = '';
   }
-  rtRenderVistaActual();
+  // Con un plan ya en pantalla no se reconstruye nada al empezar: se atenua la lista y se bloquean las acciones
+  // (rtRotacionesMarcarCargando). Antes se redibujaba sincronicamente la lista VIEJA, que con miles de lineas
+  // congelaba la pantalla y ademas contradecia el filtro recien elegido.
+  if (!RT_ROTACIONES || refresh) rtRenderVistaActual();
+  else rtRotacionesMarcarCargando(true);
+  let vigente = false;
   try {
     const params = rtRotacionesQueryParams();
     if (refresh) params.set('refresh', '1');
     const resp = await fetch(STOCK_API_URL + '/analisis/rotaciones?' + params.toString(), { headers: rtRotAuthHeaders(), signal: controller.signal });
     const data = await resp.json();
+    if (seq !== RT_ROTACIONES_SEQ) return false; // llego tarde: hay un pedido mas nuevo
     if (!resp.ok || !data.ok) throw new Error(data.error || ('HTTP ' + resp.status));
+    rtRotacionesConciliarSeleccion(RT_ROTACIONES, RT_ROTACIONES_CLAVE_FILTRO, data, claveFiltro);
     RT_ROTACIONES = data;
+    RT_ROTACIONES_CLAVE_FILTRO = claveFiltro;
+    vigente = true;
   } catch (err) {
-    if (err.name === 'AbortError') return;
+    if (err.name === 'AbortError' || seq !== RT_ROTACIONES_SEQ) return false;
     RT_ROTACIONES_ERROR = err.message;
   } finally {
-    RT_ROTACIONES_LOADING = false;
-    rtRenderVistaActual();
+    // Solo el pedido vigente apaga el indicador y redibuja (antes el abortado lo apagaba en su finally
+    // mientras el nuevo seguia en curso).
+    if (seq === RT_ROTACIONES_SEQ) {
+      RT_ROTACIONES_LOADING = false;
+      if (RT_ROTACIONES_ABORT === controller) RT_ROTACIONES_ABORT = null;
+      rtRenderVistaActual();
+    }
   }
+  return vigente;
+}
+
+// Atenua la lista que esta en pantalla y deshabilita sus acciones mientras se espera el plan nuevo, sin
+// reconstruir el DOM. Si la vista visible no es Sugeridas no hace nada (el render final la deja al dia).
+function rtRotacionesMarcarCargando(activo) {
+  const host = document.getElementById('rtPanelHost');
+  const res = host && host.querySelector('.rt-rot-resultados');
+  if (!res) return;
+  res.classList.toggle('rt-rot-cargando', activo);
+  res.setAttribute('aria-busy', activo ? 'true' : 'false');
+  host.querySelectorAll('[data-rt-rot-bloquear]').forEach(b => { b.disabled = activo || b.dataset.rtRotBloquear === 'siempre'; });
+  const ind = host.querySelector('.rt-rot-actualizando');
+  if (ind) ind.hidden = !activo;
+}
+
+// Concilia la seleccion y las cantidades editadas con el plan que acaba de llegar, sin perder nada en silencio:
+//  - una linea seleccionada que estaba en pantalla con el MISMO filtro (o en un plan sin filtro) y ya no esta
+//    sugerida se quita de la seleccion, y se avisa;
+//  - una linea seleccionada que no aparece porque el filtro cambio se conserva (queda "oculta por el filtro");
+//  - una cantidad editada que ahora supera el stock del origen se ajusta a ese stock, y se avisa.
+// El texto y "Marcar como enviado" siguen usando solo las lineas seleccionadas VISIBLES (comportamiento previo).
+function rtRotacionesConciliarSeleccion(anterior, claveAnterior, nuevo, claveNueva) {
+  const avisos = [];
+  const nuevos = new Map(nuevo.pares.flatMap(p => p.items).map(it => [it.rotacion_id, it]));
+  const sinFiltro = !nuevo.filtros_aplicados || !Object.values(nuevo.filtros_aplicados).some(v => v);
+  const visiblesAntes = anterior && claveAnterior === claveNueva ? new Set(anterior.pares.flatMap(p => p.items).map(it => it.rotacion_id)) : new Set();
+  let quitadas = 0, ajustadas = 0;
+  [...RT_ROTACIONES_SELECCION.keys()].forEach(id => {
+    if (nuevos.has(id)) return;
+    if (sinFiltro || visiblesAntes.has(id)) { RT_ROTACIONES_SELECCION.delete(id); RT_ROTACIONES_CANTIDADES.delete(id); quitadas++; }
+  });
+  RT_ROTACIONES_CANTIDADES.forEach((v, id) => {
+    const it = nuevos.get(id);
+    if (it && v > it.stock_origen) { RT_ROTACIONES_CANTIDADES.set(id, Math.max(1, it.stock_origen)); ajustadas++; }
+  });
+  if (quitadas) avisos.push(quitadas + ' línea(s) seleccionada(s) ya no están sugeridas con el stock y los envíos actuales y se quitaron de la selección.');
+  if (ajustadas) avisos.push(ajustadas + ' cantidad(es) editada(s) superaban el stock del origen y se ajustaron.');
+  RT_ROTACIONES_AVISO_SELECCION = avisos.join(' ');
+  return { quitadas, ajustadas };
+}
+
+// Lineas seleccionadas que no estan en la lista visible (ocultas por el filtro actual).
+function rtRotacionesSeleccionOculta() {
+  if (!RT_ROTACIONES) return 0;
+  const visibles = new Set(RT_ROTACIONES.pares.flatMap(p => p.items).map(it => it.rotacion_id));
+  let n = 0;
+  RT_ROTACIONES_SELECCION.forEach((v, id) => { if (v && !visibles.has(id)) n++; });
+  return n;
 }
 
 function rtCentroNombreCorto(centro) {
@@ -1668,12 +1756,21 @@ async function rtEnviarOperacionRotaciones(grupos) {
       body: JSON.stringify(body),
     });
     const data = await resp.json();
+    if (resp.status === 409 && data && data.codigo === 'PLAN_CAMBIO') {
+      // El backend valida contra el stock disponible VIGENTE (C1): alguien registro otro envio o cambio el plan.
+      // No se registra nada; se recarga el plan y se conserva la seleccion (conciliada) para revisar.
+      await rtCargarRotaciones();
+      alert('No se registró el envío: las sugerencias cambiaron.\n' + rtRotacionesDescribirInvalidos(data.invalidos) + '\n\nRevisá las cantidades y volvé a intentar.');
+      return;
+    }
     if (!resp.ok || !data.ok) throw new Error(data.error || ('HTTP ' + resp.status));
     // Exito: nunca conservar seleccion/cantidades/texto de una operacion ya persistida
-    // -- mismo criterio que "Actualizar stock". El backend ya invalido su propio cache
+    // -- mismo criterio que "Actualizar stock". Se quitan SOLO las lineas registradas (las seleccionadas que
+    // quedaron afuera u ocultas por el filtro siguen seleccionadas). El backend ya invalido su propio cache
     // (invalidarCacheRotaciones), asi que un refetch normal (sin refresh=1) ya trae el
     // plan actualizado sin pedirle a Sysneo de nuevo.
-    RT_ROTACIONES_SELECCION = new Map(); RT_ROTACIONES_CANTIDADES = new Map(); RT_ROTACIONES_TEXTO = '';
+    grupos.forEach(g => g.items.forEach(it => { RT_ROTACIONES_SELECCION.delete(it.rotacion_id_original); RT_ROTACIONES_CANTIDADES.delete(it.rotacion_id_original); }));
+    RT_ROTACIONES_TEXTO = '';
     await rtCargarRotaciones();
   } catch (err) {
     alert('No se pudo registrar el envío: ' + err.message);
@@ -1681,6 +1778,12 @@ async function rtEnviarOperacionRotaciones(grupos) {
     RT_ROTACIONES_ENVIANDO = false;
     rtRenderVistaActual();
   }
+}
+
+function rtRotacionesDescribirInvalidos(invalidos) {
+  return (invalidos || []).map(i => i.Codigo_producto + ' ' + i.Codigo_talle + ' ' + i.Codigo_color + ' · '
+    + (i.origen ? rtCentroNombreCorto(i.origen) + ' → ' + rtCentroNombreCorto(i.destino) + ': ' : '')
+    + (i.motivo === 'ya_no_es_candidato' ? 'ya no está sugerida' : 'pedías ' + i.cantidad_pedida + ', ahora se sugieren ' + i.cantidad_sugerida_vigente)).join('\n');
 }
 
 function rtCerrarModalRotaciones() {
@@ -1692,7 +1795,7 @@ function rtCerrarModalRotaciones() {
 // origen, destino, cantidad de variantes, cantidad total de unidades, stock consultado
 // y el usuario actual (del JWT, no editable). Se agrega document.body directo (no a
 // #rtPanelHost) para que sobreviva cualquier re-render del panel de atras.
-function rtMostrarModalConfirmarEnvio(grupos, excluidas) {
+function rtMostrarModalConfirmarEnvio(grupos, excluidas, cambios) {
   rtCerrarModalRotaciones();
   const usuario = getUser();
   const totalVariantes = grupos.reduce((a, g) => a + g.variantes, 0);
@@ -1701,6 +1804,14 @@ function rtMostrarModalConfirmarEnvio(grupos, excluidas) {
   const overlay = rtEl('div', { className: 'rt-modal-overlay' });
   const box = rtEl('div', { className: 'card rt-modal-box' });
   box.appendChild(rtEl('h3', { className: 'rt-subtitulo', text: 'Confirmar envío' }));
+
+  if (cambios && cambios.length) {
+    // Revalidacion previa (2026-12-21): diferencias entre lo que estaba en pantalla y el plan vigente.
+    box.appendChild(rtEl('p', { className: 'rt-note rt-oport-ventas-neg', text: 'Las sugerencias cambiaron desde que armaste la selección:' }));
+    const ulCambios = rtEl('ul', { className: 'rt-note' });
+    cambios.forEach(c => ulCambios.appendChild(rtEl('li', { text: c })));
+    box.appendChild(ulCambios);
+  }
 
   if (excluidas.length) {
     box.appendChild(rtEl('p', { className: 'rt-note rt-oport-ventas-neg',
@@ -1736,15 +1847,31 @@ function rtMostrarModalConfirmarEnvio(grupos, excluidas) {
   document.body.appendChild(overlay);
 }
 
-function rtRotacionesAbrirConfirmarEnvio() {
+// Antes de confirmar se vuelve a pedir el plan vigente (mismo filtro; el backend lo sirve desde memoria salvo que
+// hayan cambiado los envios) y se muestran las diferencias con lo que estaba en pantalla. El POST igual valida del
+// lado del servidor (409 si algo cambio entre este momento y la confirmacion).
+async function rtRotacionesAbrirConfirmarEnvio() {
+  if (RT_ROTACIONES_ENVIANDO || RT_ROTACIONES_LOADING || !RT_ROTACIONES) return;
+  const antes = new Map(RT_ROTACIONES.pares.flatMap(p => p.items).filter(it => RT_ROTACIONES_SELECCION.get(it.rotacion_id)).map(it => [it.rotacion_id, it]));
+  if (!antes.size) { alert('Seleccioná al menos una línea válida para marcar como enviada.'); return; }
+  const ok = await rtCargarRotaciones();
+  if (!ok) { if (RT_ROTACIONES_ERROR) alert('No se pudo revisar el plan vigente: ' + RT_ROTACIONES_ERROR); return; }
+  const ahora = new Map(RT_ROTACIONES.pares.flatMap(p => p.items).map(it => [it.rotacion_id, it]));
+  const cambios = [];
+  const desc = it => it.Codigo_producto + ' ' + it.Codigo_talle + ' ' + it.Codigo_color + ' · ' + rtCentroNombreCorto(it.origen) + ' → ' + rtCentroNombreCorto(it.destino);
+  antes.forEach((it, id) => {
+    const n = ahora.get(id);
+    if (!n) cambios.push(desc(it) + ': ya no está sugerida (se quitó de la selección)');
+    else if (n.cantidad_sugerida !== it.cantidad_sugerida) cambios.push(desc(it) + ': sugerido ' + it.cantidad_sugerida + ' → ' + n.cantidad_sugerida);
+  });
   const { grupos, excluidas } = rtRotacionesPrepararEnvio();
   if (!grupos.length) {
-    alert(excluidas.length
+    alert((cambios.length ? 'Las sugerencias cambiaron:\n' + cambios.join('\n') + '\n\n' : '') + (excluidas.length
       ? 'Las cantidades editadas superan lo sugerido en todas las líneas seleccionadas -- ajustalas para poder enviar.'
-      : 'Seleccioná al menos una línea válida para marcar como enviada.');
+      : 'Seleccioná al menos una línea válida para marcar como enviada.'));
     return;
   }
-  rtMostrarModalConfirmarEnvio(grupos, excluidas);
+  rtMostrarModalConfirmarEnvio(grupos, excluidas, cambios);
 }
 
 // ── Enviadas ──
@@ -1778,6 +1905,9 @@ async function rtRotacionesTransicion(envioId, accion, mensajeConfirmar) {
       throw new Error((data && data.error || ('HTTP ' + resp.status)) + detalle);
     }
     RT_ROTACIONES_ENVIADOS = null; RT_ROTACIONES_HISTORIAL = null;
+    // Completar/cancelar/reactivar cambia lo que se descuenta del stock disponible: Sugeridas se recarga (sin
+    // consultar Sysneo; el backend recalcula con los envios nuevos) conservando seleccion y cantidades.
+    if (RT_ROTACIONES) rtCargarRotaciones({ silencioso: true });
     await rtCargarEnviados();
     if (RT_ROTACIONES_SUBVISTA === 'historial') await rtCargarHistorial();
   } catch (err) {
@@ -2198,11 +2328,13 @@ function renderRTRotacionesSugeridas(host) {
   const acciones = rtEl('div', { className:'fbar' });
   const btnActualizar = rtEl('button', { className:'btn-sm', text:'Actualizar stock' });
   btnActualizar.type = 'button';
+  btnActualizar.title = 'Vuelve a consultar el stock en Sysneo (filtrar no lo hace: filtra el plan ya calculado)';
   btnActualizar.addEventListener('click', () => rtCargarRotaciones({ refresh:true }));
   acciones.appendChild(btnActualizar);
 
   const btnSelTodo = rtEl('button', { className:'btn-sm', text:'Seleccionar todo' });
   btnSelTodo.type = 'button';
+  btnSelTodo.dataset.rtRotBloquear = '1';
   btnSelTodo.addEventListener('click', () => {
     if (!RT_ROTACIONES) return;
     RT_ROTACIONES.pares.flatMap(p => p.items).forEach(it => RT_ROTACIONES_SELECCION.set(it.rotacion_id, true));
@@ -2217,6 +2349,7 @@ function renderRTRotacionesSugeridas(host) {
 
   const btnGenerar = rtEl('button', { className:'btn-sm', text:'Generar texto' });
   btnGenerar.type = 'button';
+  btnGenerar.dataset.rtRotBloquear = '1';
   btnGenerar.addEventListener('click', () => { RT_ROTACIONES_TEXTO = rtGenerarTextoRotaciones(); rtRenderVistaActual(); });
   acciones.appendChild(btnGenerar);
 
@@ -2228,7 +2361,8 @@ function renderRTRotacionesSugeridas(host) {
   // Correos operativos con ChatGPT (rotaciones-chatgpt*.js): solo prepara y transfiere, no envia nada.
   const btnChatGPT = rtEl('button', { className:'btn-sm', text:'Preparar correos con ChatGPT' });
   btnChatGPT.type = 'button';
-  btnChatGPT.disabled = !RT_ROTACIONES || !RT_ROTACIONES.pares || !RT_ROTACIONES.pares.length;
+  btnChatGPT.disabled = !RT_ROTACIONES || !RT_ROTACIONES.pares || !RT_ROTACIONES.pares.length || RT_ROTACIONES_LOADING;
+  btnChatGPT.dataset.rtRotBloquear = btnChatGPT.disabled && !RT_ROTACIONES_LOADING ? 'siempre' : '1';
   btnChatGPT.addEventListener('click', rcMostrarModal);
   acciones.appendChild(btnChatGPT);
 
@@ -2237,7 +2371,8 @@ function renderRTRotacionesSugeridas(host) {
   if (RT_ROTACIONES_SELECCION.size) {
     const btnMarcarEnviado = rtEl('button', { className:'btn-sm rt-modal-confirmar', text:'Marcar como enviado' });
     btnMarcarEnviado.type = 'button';
-    btnMarcarEnviado.disabled = RT_ROTACIONES_ENVIANDO;
+    btnMarcarEnviado.disabled = RT_ROTACIONES_ENVIANDO || RT_ROTACIONES_LOADING;
+    btnMarcarEnviado.dataset.rtRotBloquear = RT_ROTACIONES_ENVIANDO ? 'siempre' : '1';
     btnMarcarEnviado.addEventListener('click', rtRotacionesAbrirConfirmarEnvio);
     acciones.appendChild(btnMarcarEnviado);
   }
@@ -2251,6 +2386,39 @@ function renderRTRotacionesSugeridas(host) {
   if (RT_ROTACIONES_ERROR) { const w = rtEl('div'); host.appendChild(w); return rtEstado(w, 'error', 'No se pudo calcular. ' + RT_ROTACIONES_ERROR, () => rtCargarRotaciones()); }
   if (!RT_ROTACIONES) { const w = rtEl('div'); host.appendChild(w); return rtEstado(w, 'loading', 'Calculando...'); }
 
+  // Indicador de recarga (lo prende/apaga rtRotacionesMarcarCargando sin reconstruir la lista).
+  const actualizando = rtEl('div', { className:'rt-rot-actualizando', attrs:{ role:'status', 'aria-live':'polite' } });
+  actualizando.appendChild(rtEl('div', { className:'spinner' }));
+  actualizando.appendChild(rtEl('span', { text:'Actualizando sugerencias…' }));
+  actualizando.hidden = !RT_ROTACIONES_LOADING;
+  host.appendChild(actualizando);
+
+  rtRotacionesAvisosPendientes(host);
+  // Todo lo que depende del plan va dentro de .rt-rot-resultados: es lo que se atenua mientras carga.
+  const resultados = rtEl('div', { className:'rt-rot-resultados' + (RT_ROTACIONES_LOADING ? ' rt-rot-cargando' : '') });
+  resultados.setAttribute('aria-busy', RT_ROTACIONES_LOADING ? 'true' : 'false');
+  host.appendChild(resultados);
+  rtRotacionesRenderResultados(resultados);
+}
+
+// Envios 'enviada' que el plan ya descuenta + aviso prudente si hay alguno de mas de 24 h. No se afirma que haya
+// doble descuento ni se completa nada: la conciliacion con Sysneo sigue pendiente y la decide una persona.
+function rtRotacionesAvisosPendientes(host) {
+  const ep = RT_ROTACIONES && RT_ROTACIONES.envios_pendientes;
+  if (!ep || !ep.envios) return;
+  if (ep.antiguos) {
+    const aviso = rtEl('div', { className:'rt-rot-aviso', attrs:{ role:'note' } });
+    aviso.appendChild(rtEl('strong', { text:'Hay envíos pendientes antiguos. Revisá si ya están reflejados en Sysneo' }));
+    aviso.appendChild(rtEl('span', { text: nf.format(ep.antiguos) + ' envío(s) siguen como enviados desde hace más de ' + ep.antiguedad_horas + ' h. Mientras figuren así, sus unidades se descuentan del stock disponible para sugerir. Si ya llegaron y Sysneo los refleja, marcalos como completados en Enviadas.' }));
+    const btnVer = rtEl('button', { className:'btn-sm', text:'Ver Enviadas' });
+    btnVer.type = 'button';
+    btnVer.addEventListener('click', () => { RT_ROTACIONES_ENVIADOS = null; rtRotacionesCambiarSubvista('enviadas'); });
+    aviso.appendChild(btnVer);
+    host.appendChild(aviso);
+  }
+}
+
+function rtRotacionesRenderResultados(host) {
   const stockConsultadoMs = RT_ROTACIONES.stock_consultado ? new Date(RT_ROTACIONES.stock_consultado).getTime() : 0;
   const desactualizado = stockConsultadoMs && (Date.now() - stockConsultadoMs) > 3 * 60 * 1000;
   const infoStock = rtEl('p', { className:'rt-note' + (desactualizado ? ' rt-oport-ventas-neg' : ''),
@@ -2260,8 +2428,34 @@ function renderRTRotacionesSugeridas(host) {
       + (RT_ROTACIONES.total_variantes !== RT_ROTACIONES.total_variantes_global ? ' (mostrando ' + nf.format(RT_ROTACIONES.total_variantes) + ' filtradas)' : '') });
   host.appendChild(infoStock);
 
-  if (!RT_ROTACIONES.pares.length) { const vacioWrap = rtEl('div'); host.appendChild(vacioWrap); return rtEstado(vacioWrap, 'vacio', 'Sin sugerencias de rotación para este período/filtro.'); }
+  const ep = RT_ROTACIONES.envios_pendientes;
+  if (ep && ep.envios) {
+    host.appendChild(rtEl('p', { className:'rt-rot-info', text: 'Envíos pendientes: ' + nf.format(ep.envios) + ' envío(s), ' + nf.format(ep.unidades) + ' unidad(es) ya descontadas de estas sugerencias'
+      + (ep.mas_antiguo ? ' · el más antiguo es del ' + new Date(ep.mas_antiguo).toLocaleString('es-AR') : '') + '.' }));
+  }
+  if (RT_ROTACIONES_AVISO_SELECCION) host.appendChild(rtEl('p', { className:'rt-rot-info rt-oport-ventas-neg', text: RT_ROTACIONES_AVISO_SELECCION }));
+  const ocultas = rtRotacionesSeleccionOculta();
+  if (ocultas) host.appendChild(rtEl('p', { className:'rt-rot-info', text: nf.format(ocultas) + ' línea(s) seleccionada(s) están ocultas por el filtro: siguen seleccionadas, pero no entran en el texto ni en el envío hasta que vuelvan a verse.' }));
 
+  if (!RT_ROTACIONES.pares.length) {
+    const vacioWrap = rtEl('div'); host.appendChild(vacioWrap);
+    if (!RT_ROTACIONES.total_variantes_global) {
+      // Plan global vacio: distinto de "el filtro no coincide" (diagnostico 2026-12-21, P1-F).
+      rtEstado(vacioWrap, 'vacio', 'No hay rotaciones sugeridas para este período con el stock actual'
+        + (ep && ep.envios ? ', descontando ' + nf.format(ep.unidades) + ' unidad(es) de envíos pendientes.' : '.')
+        + ' El stock de las sucursales en Sysneo se actualiza una vez por día.');
+    } else {
+      rtEstado(vacioWrap, 'vacio', 'Ninguna de las ' + nf.format(RT_ROTACIONES.total_variantes_global) + ' sugerencias del plan coincide con el filtro.');
+      const btnLimpiarFiltro = rtEl('button', { className:'btn-sm', text:'Limpiar filtros' });
+      btnLimpiarFiltro.type = 'button';
+      btnLimpiarFiltro.addEventListener('click', () => { RT_ROTACIONES_FILTRO = { origen:'', destino:'', marca:'', rubro:'', codigo:'', confianza:'' }; rtCargarRotaciones(); });
+      const st = vacioWrap.querySelector('.rt-state'); (st || vacioWrap).appendChild(btnLimpiarFiltro);
+    }
+    return;
+  }
+
+  // Tabla (escritorio) O tarjetas (<700px): se dibuja solo una. Si cambia el ancho y cruza el corte se redibuja.
+  const esAngosta = rtRotacionesPantallaAngosta();
   RT_ROTACIONES.pares.forEach(par => {
     const card = rtEl('div', { className:'card rt-rot-card' });
     const head = rtEl('div', { className:'rt-panel-head' });
@@ -2269,9 +2463,13 @@ function renderRTRotacionesSugeridas(host) {
     head.appendChild(rtEl('span', { className:'rt-note', text: par.items.length + ' variante(s), ' + nf.format(par.items.reduce((a, i) => a + i.cantidad_sugerida, 0)) + ' unidades sugeridas' }));
     card.appendChild(head);
 
-    // Tabla (desktop) y tarjetas (mobile, <700px) conviven en el DOM -- CSS decide cual
-    // se ve segun el ancho de pantalla (mismo patron que .rt-oportunidades-tabla/
-    // .rt-oportunidades-cards, ver <style>), nunca las dos a la vez.
+    if (esAngosta) {
+      const cardsMobile = rtEl('div', { className:'rt-rot-cards-mobile' });
+      par.items.forEach(item => cardsMobile.appendChild(rtRotacionesTarjetaLinea(item)));
+      card.appendChild(cardsMobile);
+      host.appendChild(card);
+      return;
+    }
     const tablaDesktop = rtEl('div', { className:'rt-rot-tabla-desktop' });
     tablaDesktop.appendChild(rtTabla(
       [
@@ -2293,11 +2491,6 @@ function renderRTRotacionesSugeridas(host) {
       { tableClassName:'rt-rot-tabla' }
     ));
     card.appendChild(tablaDesktop);
-
-    const cardsMobile = rtEl('div', { className:'rt-rot-cards-mobile' });
-    par.items.forEach(item => cardsMobile.appendChild(rtRotacionesTarjetaLinea(item)));
-    card.appendChild(cardsMobile);
-
     host.appendChild(card);
   });
 
@@ -2312,6 +2505,16 @@ function renderRTRotacionesSugeridas(host) {
   }
 
   host.appendChild(rtEl('p', { className:'rt-note', text:'Versión de reglas: ' + (RT_ROTACIONES.version_rotaciones || '—') }));
+}
+
+function rtRotacionesPantallaAngosta() {
+  if (!window.matchMedia) return false;
+  if (!RT_ROTACIONES_MQ) {
+    RT_ROTACIONES_MQ = window.matchMedia('(max-width:700px)');
+    const alCambiar = () => { if (RT_VIEW === 'rotaciones' && RT_ROTACIONES_SUBVISTA === 'sugeridas' && RT_ROTACIONES) rtRenderVistaActual(); };
+    if (RT_ROTACIONES_MQ.addEventListener) RT_ROTACIONES_MQ.addEventListener('change', alCambiar); else if (RT_ROTACIONES_MQ.addListener) RT_ROTACIONES_MQ.addListener(alCambiar);
+  }
+  return RT_ROTACIONES_MQ.matches;
 }
 
 function rtRotacionesCambiarSubvista(sub) {
