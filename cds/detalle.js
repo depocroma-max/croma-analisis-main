@@ -116,7 +116,7 @@
     c.appendChild(sec(f.ingreso_proveedor !== undefined ? 'Último ingreso de proveedor' : 'Último ingreso', ovBloqueIngresos(f, resp)));
     c.appendChild(sec('Rendimiento', rrTextoRendimiento(f)));
     var tmp = el('div'); riBloquesDetalle(tmp, f, resp, bloque); while (tmp.firstChild) c.appendChild(tmp.firstChild); // rendimiento desde el ingreso y demanda de la seleccion (solo si la API los entrega)
-    var enRepos = f.estado_principal === 'reposicion_urgente' || f.estado_principal === 'reposicion_a_evaluar' || (f.estados_secundarios && (f.estados_secundarios.indexOf('reposicion_urgente') >= 0 || f.estados_secundarios.indexOf('reposicion_a_evaluar') >= 0));
+    var enRepos = f.estado_principal === 'reposicion_urgente' || f.estado_principal === 'reposicion_a_evaluar' || f.estado_principal === 'buscar_reemplazo' || (f.estados_secundarios && (f.estados_secundarios.indexOf('reposicion_urgente') >= 0 || f.estados_secundarios.indexOf('reposicion_a_evaluar') >= 0));
     if (enRepos) { // demanda reciente (v1.3.0): solo cuando el motor la calculo
       var u = f.comparacion_reciente_relativa
         ? 'umbral del grupo: ' + nf.format(f.umbral_demanda_reciente) + ' (mediana de ' + esc(f.grupo_comparacion) + ': ' + nf.format(f.mediana_ventas_30d_grupo) + ', ' + nf.format(f.cantidad_productos_comparados_30d) + ' productos comparados)'

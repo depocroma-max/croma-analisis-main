@@ -307,7 +307,7 @@ function ovConteosActuales() {
   return ovCds() ? ovCds().ajustarConteos(cx) : cx; // cds-v3 (B2): «Todos» = productos evaluados
 }
 
-const OV_CLASE_GRUPO = { todas: 'ov-g-todas', reposicion: 'ov-g-reposicion', rotaciones: 'ov-g-rotaciones', rendimiento: 'ov-g-rendimiento', estancados: 'ov-g-estancados', revisar_datos: 'ov-g-datos' };
+const OV_CLASE_GRUPO = { todas: 'ov-g-todas', reposicion: 'ov-g-reposicion', reemplazo: 'ov-g-reemplazo', rotaciones: 'ov-g-rotaciones', rendimiento: 'ov-g-rendimiento', estancados: 'ov-g-estancados', revisar_datos: 'ov-g-datos' };
 
 function ovGrupos(host, cx) {
   const fila = rtEl('div', { className: 'ov-grupos', attrs: { role: 'group', 'aria-label': 'Grupos de oportunidades' } });

@@ -43,6 +43,7 @@ svg.cds-i{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-
 /* La acción recomendada es lo primero que se identifica en una fila */
 .cds-action{display:inline-flex;align-items:center;min-height:28px;padding:0 var(--cds-s-3);border-radius:var(--cds-r-sm);background:var(--cds-ab,var(--cds-canvas-2));color:var(--cds-ai,var(--cds-ink));font-size:var(--cds-fs-sm);font-weight:var(--cds-fw-semi);white-space:nowrap}
 [data-cds-g=reposicion]{--cds-c:var(--cds-st-reposicion);--cds-ai:var(--cds-st-reposicion-ink);--cds-ab:var(--cds-st-reposicion-bg)}
+[data-cds-g=reemplazo]{--cds-c:var(--cds-st-reemplazo);--cds-ai:var(--cds-st-reemplazo-ink);--cds-ab:var(--cds-st-reemplazo-bg)}
 [data-cds-g=rotaciones]{--cds-c:var(--cds-st-rotaciones);--cds-ai:var(--cds-st-rotaciones-ink);--cds-ab:var(--cds-st-rotaciones-bg)}
 [data-cds-g=estancados]{--cds-c:var(--cds-st-estancados);--cds-ai:var(--cds-st-estancados-ink);--cds-ab:var(--cds-st-estancados-bg)}
 [data-cds-g=rendimiento]{--cds-c:var(--cds-st-rendimiento);--cds-ai:var(--cds-st-rendimiento-ink);--cds-ab:var(--cds-st-rendimiento-bg)}

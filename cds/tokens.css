@@ -35,6 +35,7 @@
 
   /* ---- Estado comercial (cada uno: punto/gráfico, texto, fondo tenue) ---- */
   --cds-st-reposicion:#D6281C;   --cds-st-reposicion-ink:var(--cds-red-ink);   --cds-st-reposicion-bg:var(--cds-red-tint);
+  --cds-st-reemplazo:#8A3FA8;    --cds-st-reemplazo-ink:#6B2C85;           --cds-st-reemplazo-bg:#F5EAF9;
   --cds-st-rotaciones:#4350C8;   --cds-st-rotaciones-ink:#3A44B0;          --cds-st-rotaciones-bg:#ECEEFC;
   --cds-st-estancados:#C27803;   --cds-st-estancados-ink:#7A4700;          --cds-st-estancados-bg:#FDF1D8;
   --cds-st-rendimiento:#12805C;  --cds-st-rendimiento-ink:#0B5C40;         --cds-st-rendimiento-bg:#E1F4EC;

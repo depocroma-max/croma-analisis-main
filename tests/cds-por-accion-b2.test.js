@@ -21,7 +21,7 @@ function entorno(est = {}) {
   return ctx;
 }
 const J = o => JSON.parse(JSON.stringify(o));
-const ORDEN = ['revisar_devoluciones', 'reposicion_urgente', 'reponer_desde_deposito', 'reposicion_a_evaluar', 'posible_rotacion', 'reposicion_proxima', 'venta_destacada', 'bien_vendido', 'seguimiento', 'posible_descuento', 'stock_parado'];
+const ORDEN = ['revisar_devoluciones', 'reposicion_urgente', 'reponer_desde_deposito', 'reposicion_a_evaluar', 'posible_rotacion', 'reposicion_proxima', 'buscar_reemplazo', 'venta_destacada', 'bien_vendido', 'seguimiento', 'posible_descuento', 'stock_parado'];
 
 // Universo como lo devuelve el servidor: orden global por prioridad (estado principal) y los "sin accion" (null) al final.
 function universo(cuentas, sin) {

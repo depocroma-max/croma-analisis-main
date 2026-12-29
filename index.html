@@ -13,7 +13,7 @@
        Cuando se apruebe publicarla, basta cambiar CDS_V3_POR_DEFECTO a true. Es una preferencia de interfaz, no un dato de negocio. -->
   <script>
   (function () {
-    var CDS_V3_POR_DEFECTO = false, CLAVE = 'cds-v3', activa = CDS_V3_POR_DEFECTO, V = '20261217-3';
+    var CDS_V3_POR_DEFECTO = false, CLAVE = 'cds-v3', activa = CDS_V3_POR_DEFECTO, V = '20261229-1';
     try {
       var q = new URLSearchParams(location.search).get(CLAVE);
       if (q === '1' || q === 'on') localStorage.setItem(CLAVE, '1'); else if (q === '0' || q === 'off') localStorage.setItem(CLAVE, '0');
@@ -35,7 +35,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="croma-ds.css?v=20260714-1">
   <link rel="stylesheet" href="oportunidades-reglas.css?v=20261031-1">
-  <link rel="stylesheet" href="oportunidades-vista.css?v=20261103-1">
+  <link rel="stylesheet" href="oportunidades-vista.css?v=20261229-1">
   <link rel="stylesheet" href="ingresos-recientes-vista.css?v=20261111-4">
   <link rel="stylesheet" href="oportunidades-rendimiento.css?v=20261113-1">
   <style>
@@ -1269,7 +1269,7 @@ let RT_OPORTUNIDADES_UNIONES = null, RT_OPORTUNIDADES_UNIONES_SEQ = 0; // { clav
 const RT_ACELERACION_CACHE = new Map();
 const RT_ESTADO_CLS = {
   revisar_devoluciones: 'badge-danger', reposicion_urgente: 'badge-danger', reponer_desde_deposito: 'badge-danger', posible_rotacion: 'badge-danger',
-  reposicion_proxima: 'badge-warning', venta_destacada: 'badge-warning', bien_vendido: 'badge-warning',
+  reposicion_proxima: 'badge-warning', buscar_reemplazo: 'badge-warning', venta_destacada: 'badge-warning', bien_vendido: 'badge-warning',
   seguimiento: 'badge-neutral', posible_descuento: 'badge-neutral', stock_parado: 'badge-neutral',
 };
 // Icono por estado para las tarjetas de resumen de Oportunidades (antes sin iconos,
@@ -1277,7 +1277,7 @@ const RT_ESTADO_CLS = {
 // (RT_ESTADO_CLS), nunca una logica de clasificacion nueva.
 const RT_ESTADO_ICON = {
   revisar_devoluciones:'alertTriangle', reposicion_urgente:'package', reponer_desde_deposito:'warehouse', posible_rotacion:'refresh',
-  reposicion_proxima:'clock', venta_destacada:'shoppingCart', bien_vendido:'circleCheck',
+  reposicion_proxima:'clock', buscar_reemplazo:'package', venta_destacada:'shoppingCart', bien_vendido:'circleCheck',
   seguimiento:'eye', posible_descuento:'timer', stock_parado:'pause',
 };
 const RT_BADGE_A_ICONO_CLS = { 'badge-danger':'danger', 'badge-warning':'warning', 'badge-neutral':'' };
@@ -5194,7 +5194,7 @@ const RT_TEXTO_ESTADO = {
   revisar_devoluciones: 'Revisar devoluciones', reposicion_urgente: 'Reposición urgente',
   reponer_desde_deposito: 'Reponer desde depósito', reposicion_a_evaluar: 'Reposición a evaluar',
   posible_rotacion: 'Posible rotación',
-  reposicion_proxima: 'Reposición próxima', venta_destacada: 'Venta destacada', bien_vendido: 'Bien vendido',
+  reposicion_proxima: 'Reposición próxima', buscar_reemplazo: 'Buscar reemplazo', venta_destacada: 'Venta destacada', bien_vendido: 'Bien vendido',
   seguimiento: 'Ingreso reciente', posible_descuento: 'Posible descuento', stock_parado: 'Stock parado', // "Seguimiento" queda reservado para la futura seccion manual
 };
 
@@ -5307,7 +5307,7 @@ function rtOportunidadesPanelDetalle(f) {
   // Demanda reciente (v1.3.0): solo tiene sentido mostrarla cuando el motor la calculo
   // (estado_principal o secundario reposicion_urgente/reposicion_a_evaluar) -- "últimos
   // 30 días" es relativo a la fecha "hasta" elegida en el filtro, no a hoy.
-  if (f.estado_principal === 'reposicion_urgente' || f.estado_principal === 'reposicion_a_evaluar'
+  if (f.estado_principal === 'reposicion_urgente' || f.estado_principal === 'reposicion_a_evaluar' || f.estado_principal === 'buscar_reemplazo'
     || (f.estados_secundarios && (f.estados_secundarios.includes('reposicion_urgente') || f.estados_secundarios.includes('reposicion_a_evaluar')))) {
     const stockOperativo = (f.Stock_sucursales || 0) + rtOportunidadesStockDeposito(f);
     panel.appendChild(bloque('Stock operativo', nf.format(stockOperativo)));
@@ -5352,11 +5352,11 @@ function rtOportunidadesPanelDetalle(f) {
 
 
 </script>
-<script src="oportunidades-explicacion.js?v=20261113-1"></script>
+<script src="oportunidades-explicacion.js?v=20261229-1"></script>
 <script src="oportunidades-rendimiento.js?v=20261113-1"></script>
-<script src="oportunidades-grupos.js?v=20261103-1"></script>
+<script src="oportunidades-grupos.js?v=20261229-1"></script>
 <script src="oportunidades-reglas.js?v=20261031-1"></script>
-<script src="oportunidades-vista.js?v=20261119-1"></script>
+<script src="oportunidades-vista.js?v=20261229-1"></script>
 <script src="ingresos-recientes-vista.js?v=20261119-1"></script>
 <script src="rotaciones-chatgpt.js?v=20261207-1"></script>
 <script src="rotaciones-chatgpt-vista.js?v=20261116-2"></script>

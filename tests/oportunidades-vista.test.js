@@ -6,19 +6,20 @@ const assert = require('node:assert/strict');
 const { crearEntorno } = require('./dom-minimo');
 
 const plano = v => JSON.parse(JSON.stringify(v));
-const ESTADOS = ['revisar_devoluciones', 'reposicion_urgente', 'reponer_desde_deposito', 'reposicion_a_evaluar', 'posible_rotacion', 'reposicion_proxima', 'venta_destacada', 'bien_vendido', 'seguimiento', 'posible_descuento', 'stock_parado'];
+const ESTADOS = ['revisar_devoluciones', 'reposicion_urgente', 'reponer_desde_deposito', 'reposicion_a_evaluar', 'posible_rotacion', 'reposicion_proxima', 'buscar_reemplazo', 'venta_destacada', 'bien_vendido', 'seguimiento', 'posible_descuento', 'stock_parado'];
 const resumen = (porRegla = {}, total = 100) => ({ total_clasificados: total, por_regla_cumplida: Object.fromEntries(ESTADOS.map(e => [e, porRegla[e] ?? 0])) });
 
 // ── Grupos y mapeo de estados ─────────────────────────────────────────────────────────────────────
-test('mapeo: los 11 estados del motor pertenecen a exactamente un grupo, con la composición pedida', () => {
+test('mapeo: los 12 estados del motor pertenecen a exactamente un grupo, con la composición pedida', () => {
   const env = crearEntorno();
   assert.deepEqual(plano(env.ev('ogEstadosDelGrupo("reposicion")')), ['reposicion_urgente', 'reponer_desde_deposito', 'reposicion_proxima', 'reposicion_a_evaluar']);
+  assert.deepEqual(plano(env.ev('ogEstadosDelGrupo("reemplazo")')), ['buscar_reemplazo'], 'fuera de Reposición: no se propone recomprar');
   assert.deepEqual(plano(env.ev('ogEstadosDelGrupo("rotaciones")')), ['posible_rotacion']);
   assert.deepEqual(plano(env.ev('ogEstadosDelGrupo("rendimiento")')), ['venta_destacada', 'bien_vendido', 'seguimiento']);
   assert.deepEqual(plano(env.ev('ogEstadosDelGrupo("estancados")')), ['stock_parado', 'posible_descuento']);
   assert.deepEqual(plano(env.ev('ogEstadosDelGrupo("revisar_datos")')), ['revisar_devoluciones']);
   assert.deepEqual(plano(env.ev('ogEstadosDelGrupo("todas")')).sort(), [...ESTADOS].sort());
-  assert.deepEqual(plano(env.ev('OG_GRUPOS.map(g => g.id)')), ['todas', 'reposicion', 'rotaciones', 'rendimiento', 'estancados', 'revisar_datos']);
+  assert.deepEqual(plano(env.ev('OG_GRUPOS.map(g => g.id)')), ['todas', 'reposicion', 'reemplazo', 'rotaciones', 'rendimiento', 'estancados', 'revisar_datos']);
   ESTADOS.forEach(e => {
     const propios = plano(env.ev(`OG_GRUPOS.filter(g => g.id !== 'todas' && g.estados.includes('${e}')).map(g => g.id)`));
     assert.equal(propios.length, 1, e + ' en un solo grupo');
@@ -30,15 +31,15 @@ test('mapeo: "seguimiento" (ingreso reciente) queda en Rendimiento y "Todas" exc
   const env = crearEntorno();
   assert.equal(env.ev("ogGrupoDeEstado('seguimiento')"), 'rendimiento');
   assert.equal(env.ev("ogGrupoDeEstado('inventado')"), null);
-  assert.equal(env.ev("ogEstadosDelGrupo('grupo_inexistente').length"), 11, 'un grupo desconocido cae en Todas');
+  assert.equal(env.ev("ogEstadosDelGrupo('grupo_inexistente').length"), 12, 'un grupo desconocido cae en Todas');
 });
 
-test('parámetro de la consulta: un estado puntual, la lista del grupo o los 11 estados para "Todas"', () => {
+test('parámetro de la consulta: un estado puntual, la lista del grupo o los 12 estados para "Todas"', () => {
   const env = crearEntorno();
   assert.equal(env.ev("ogParametroEstado('reposicion', 'reposicion_urgente')"), 'reposicion_urgente');
   assert.equal(env.ev("ogParametroEstado('reposicion', null)"), 'reposicion_urgente,reponer_desde_deposito,reposicion_proxima,reposicion_a_evaluar');
   assert.equal(env.ev("ogParametroEstado('reposicion', 'stock_parado')"), 'reposicion_urgente,reponer_desde_deposito,reposicion_proxima,reposicion_a_evaluar', 'un estado de otro grupo no se aplica');
-  assert.equal(env.ev("ogParametroEstado('todas', null).split(',').length"), 11);
+  assert.equal(env.ev("ogParametroEstado('todas', null).split(',').length"), 12);
   assert.equal(env.ev("ogParametroEstado('rotaciones', null)"), 'posible_rotacion');
 });
 
@@ -141,7 +142,7 @@ test('consulta del listado: grupo, estado, prioridad y página; los filtros de r
   assert.equal(p.hasta, '2026-10-30');
   assert.equal(p.limit, '50');
   assert.equal(p.offset, '0');
-  assert.equal(p.estado.split(',').length, 11, '"Todas" = unión de los 11 estados (excluye productos sin oportunidad)');
+  assert.equal(p.estado.split(',').length, 12, '"Todas" = unión de los 12 estados (excluye productos sin oportunidad)');
   assert.equal(p.sucursales, '0001,0005,0010,0012,0014', 'solo si la selección es un subconjunto');
   env.ev("RT_OPORTUNIDADES_ROTACION.origen = '0001'; RT_OPORTUNIDADES_CONFIANZA = 'manual'; RT_OPORTUNIDADES_PRIORIDAD = 'alta'; RT_OPORTUNIDADES_OFFSET = 100;");
   p = q();

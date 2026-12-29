@@ -7,7 +7,7 @@
 
 const RR_ACCION_TEXTO = {
   reponer_urgente: 'Reponer con urgencia', reponer_desde_deposito: 'Reponer desde depósito', evaluar_reposicion: 'Evaluar reposición',
-  revisar_rotacion: 'Revisar rotación', reposicion_proxima: 'Reposición próxima', seguir_producto_nuevo: 'Seguir el ingreso reciente',
+  revisar_rotacion: 'Revisar rotación', reposicion_proxima: 'Reposición próxima', buscar_reemplazo: 'Buscar un modelo similar', seguir_producto_nuevo: 'Seguir el ingreso reciente',
   evaluar_descuento: 'Evaluar descuento', revisar_stock_parado: 'Revisar stock parado', revisar_devoluciones: 'Revisar devoluciones',
 };
 // El motor solo clasifica "destacado" y "bueno"; sin clasificar NO se rotula "normal" ni "bajo".

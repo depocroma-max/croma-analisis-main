@@ -1,6 +1,6 @@
 'use strict';
-// Oportunidades: GRUPOS de estados y CONTADORES. Logica pura (sin DOM, sin fetch): agrupa los 11 estados que ya clasifica el motor
-// de croma-api en seis grupos de lectura y decide que numero mostrar en cada tarjeta/chip. NO clasifica productos ni calcula
+// Oportunidades: GRUPOS de estados y CONTADORES. Logica pura (sin DOM, sin fetch): agrupa los 12 estados que ya clasifica el motor
+// de croma-api en siete grupos de lectura y decide que numero mostrar en cada tarjeta/chip. NO clasifica productos ni calcula
 // reglas: solo ordena y suma conteos que entrega la API (resumen.por_regla_cumplida, resumen.total_clasificados y los totales de
 // paginacion de consultas con varios estados).
 //
@@ -9,18 +9,19 @@
 // próxima" + "Bien vendido"). Consecuencias:
 //   - el contador de un estado (chip) = productos que cumplen ese estado -> coincide con el listado y la paginacion de ese chip;
 //   - el contador de un grupo = productos UNICOS que cumplen alguno de sus estados (union, nunca suma de chips);
-//   - "Todas" = productos con alguna oportunidad (total_clasificados) = union de los 11 estados;
+//   - "Todas" = productos con alguna oportunidad (total_clasificados) = union de los 12 estados;
 //   - la suma de los grupos puede superar a "Todas": no se presenta como total.
 
 // Orden = PRIORIDAD_ORDEN de croma-api/config/oportunidades.js (urgencia descendente).
 const OG_ESTADOS = [
   'revisar_devoluciones', 'reposicion_urgente', 'reponer_desde_deposito', 'reposicion_a_evaluar', 'posible_rotacion',
-  'reposicion_proxima', 'venta_destacada', 'bien_vendido', 'seguimiento', 'posible_descuento', 'stock_parado',
+  'reposicion_proxima', 'buscar_reemplazo', 'venta_destacada', 'bien_vendido', 'seguimiento', 'posible_descuento', 'stock_parado',
 ];
 
 const OG_GRUPOS = [
   { id: 'todas', etiqueta: 'Todas', ayuda: 'Productos con alguna oportunidad detectada (sin duplicados).', estados: OG_ESTADOS },
   { id: 'reposicion', etiqueta: 'Reposición', ayuda: 'Productos que conviene reponer o evaluar para reponer.', estados: ['reposicion_urgente', 'reponer_desde_deposito', 'reposicion_proxima', 'reposicion_a_evaluar'] },
+  { id: 'reemplazo', etiqueta: 'Buscar reemplazo', ayuda: 'Se vendieron y están sin stock, pero hace mucho que no ingresan: es probable que el modelo ya no se consiga. Conviene buscar uno similar.', estados: ['buscar_reemplazo'] },
   { id: 'rotaciones', etiqueta: 'Rotaciones', ayuda: 'Señales de mover stock entre sucursales (a validar por talle y color).', estados: ['posible_rotacion'] },
   { id: 'rendimiento', etiqueta: 'Rendimiento', ayuda: 'Productos que venden bien o ingresaron hace poco.', estados: ['venta_destacada', 'bien_vendido', 'seguimiento'] },
   { id: 'estancados', etiqueta: 'Estancados', ayuda: 'Stock parado o candidato a descuento.', estados: ['stock_parado', 'posible_descuento'] },
