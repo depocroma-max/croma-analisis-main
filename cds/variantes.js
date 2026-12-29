@@ -36,7 +36,8 @@
   }
 
   // Orden de talles: de menor a mayor, el mismo de toda la app (talles.js).
-  var compararTalle = window.CromaTalles.comparar;
+  // Se busca al usarlo: este archivo se inserta de forma asincrona y puede ejecutarse antes que talles.js.
+  function compararTalle(a, b) { return window.CromaTalles.comparar(a, b); }
   function nombreColor(v) { return v.colorNombre || v.color; }
   function compararTexto(a, b) { return String(a).localeCompare(String(b), 'es') || (a < b ? -1 : a > b ? 1 : 0); }
   var COMPARADORES = {

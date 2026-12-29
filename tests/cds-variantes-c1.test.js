@@ -145,3 +145,15 @@ test('estatico: la pestaña se agrega al detalle, la consulta nace solo en panel
   assert.ok(css.split('\n').map(l => l.trim()).filter(l => l.includes('{')).every(l => /^(html\.cds-v3|@media)/.test(l)), 'todos los selectores van bajo html.cds-v3');
   assert.ok(!/#[0-9a-fA-F]{3,8}\b/.test(css) && !/rgba?\(/.test(css), 'solo tokens: ningun color literal'); assert.ok(!/var\(--(?!cds-)/.test(css) && !/(^|[;{\s])--(?!cds-)[a-z-]+\s*:/.test(css), 'solo variables --cds-*');
 });
+
+test('orden de carga: variantes.js puede ejecutarse ANTES que talles.js (se inserta de forma asincrona) y ordena igual cuando talles.js ya esta', () => {
+  const fs = require('node:fs'), path = require('node:path'), vm = require('node:vm');
+  const leer = (...p) => fs.readFileSync(path.join(__dirname, '..', ...p), 'utf8');
+  const ctx = { Intl, console, setTimeout, clearTimeout, AbortController, URL, URLSearchParams, document: { documentElement: { classList: { contains: () => true } } } };
+  ctx.window = ctx; vm.createContext(ctx);
+  vm.runInContext(leer('cds', 'variantes.js'), ctx);
+  assert.equal(typeof ctx.CDS_VARIANTES, 'object', 'el modulo queda disponible aunque falte talles.js');
+  vm.runInContext(leer('talles.js'), ctx);
+  const t = ['XL', '40', 'S', '38', 'M'];
+  assert.deepEqual([...t].sort(ctx.CDS_VARIANTES.compararTalle), [...t].sort(ctx.CromaTalles.comparar));
+});
