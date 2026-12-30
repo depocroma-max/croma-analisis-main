@@ -869,6 +869,12 @@ const RT_CENTRO_NOMBRE_DIMINUTIVO = {
 };
 const RT_LIMITE_PAGINAS_COMPLETO = 20; // tope de seguridad: 20 * 500 = 10.000 filas
 
+// Regla: Deposito = 90, Fallas = 93. /analisis/stock-ventas manda Stock_ctro_0000 como 90 + 93
+// sumados, asi que el Deposito 90 sale de restar Stock_fallados (nunca mostrar Stock_ctro_0000 solo).
+function rtStockDeposito90(f) {
+  return Math.max(0, (f.Stock_ctro_0000 || 0) - (f.Stock_fallados || 0));
+}
+
 // Campo numerico de cada variante por columna ordenable de Stock Ventas (venta/stock por
 // sucursal, deposito, fallas) -- unica fuente para que rtStockVentasOrdenar() sepa por
 // que comparar sin repetir la lista de sucursales adentro del sort. Pedido explicito
@@ -879,7 +885,7 @@ const RT_STOCKVENTAS_CAMPOS_NUMERICOS = {
   stock: f => f.Stock_total || 0,
   precio: f => f.Precio ?? -Infinity,
   costo: f => f.Precio_costo ?? -Infinity,
-  stock_deposito: f => f.Stock_ctro_0000 || 0,
+  stock_deposito: rtStockDeposito90,
   stock_fallas: f => f.Stock_fallados || 0,
 };
 RT_CENTROS_TODOS.forEach(c => {
@@ -4267,7 +4273,7 @@ function rtProductosTablaVariantes(g) {
     tr.appendChild(rtEl('td', { text: f.Nombre_color || '—' }));
     tr.appendChild(rtEl('td', { className:'nr', text: nf.format(f.Ventas_total || 0) }));
     tr.appendChild(rtEl('td', { className:'nr', text: nf.format(f.Stock_total || 0) }));
-    tr.appendChild(rtEl('td', { className:'nr', text: nf.format(f.Stock_ctro_0000 || 0) }));
+    tr.appendChild(rtEl('td', { className:'nr', text: nf.format(rtStockDeposito90(f)) }));
     tr.appendChild(rtEl('td', { text: f.Ultimo_ingreso ? rtFmtFecha(f.Ultimo_ingreso) : '—' }));
     tbody.appendChild(tr);
   });
@@ -4312,7 +4318,8 @@ function rtProductosDetalle(g) {
     ventas: g.filas.reduce((a, f) => a + (f['Ventas_ctro_' + c] || 0), 0),
     stock: g.filas.reduce((a, f) => a + (f['Stock_ctro_' + c] || 0), 0),
   }));
-  porUbicacion.push({ centro:null, nombre:'Depósito Central (90 + 93)', ventas:null, stock: g.filas.reduce((a, f) => a + (f.Stock_ctro_0000 || 0), 0) });
+  porUbicacion.push({ centro:null, nombre:'Depósito Central (90)', ventas:null, stock: g.filas.reduce((a, f) => a + rtStockDeposito90(f), 0) });
+  porUbicacion.push({ centro:null, nombre:'Fallas (93)', ventas:null, stock: g.filas.reduce((a, f) => a + (f.Stock_fallados || 0), 0) });
   const maxValor = Math.max(1, ...porUbicacion.map(u => Math.max(u.ventas || 0, u.stock || 0)));
   porUbicacion.forEach(u => {
     const fila = rtEl('div', { className:'rt-ubicacion-fila' });
@@ -4919,8 +4926,8 @@ function rtStockVentasColumnas(mostrarRubro, mostrarSubrubro) {
     resumen: rows => rows.reduce((a, f) => a + (f.Stock_total || 0), 0), resumenClase:'nr rt-sv-suc' });
   cols.push({ id:'stock_deposito', label:'Stock Depósito',
     th:() => rtStockVentasTh('Stock Depo', 'stock_deposito', 'rt-sv-suc'),
-    td:f => rtEl('td', { className:'nr rt-sv-suc', text: nf.format(f.Stock_ctro_0000 || 0) }),
-    resumen: rows => rows.reduce((a, f) => a + (f.Stock_ctro_0000 || 0), 0), resumenClase:'nr rt-sv-suc' });
+    td:f => rtEl('td', { className:'nr rt-sv-suc', text: nf.format(rtStockDeposito90(f)) }),
+    resumen: rows => rows.reduce((a, f) => a + rtStockDeposito90(f), 0), resumenClase:'nr rt-sv-suc' });
   cols.push({ id:'stock_fallas', label:'Stock Fallas',
     th:() => rtStockVentasTh('Stock Fallas', 'stock_fallas', 'rt-sv-suc'),
     td:f => rtEl('td', { className:'nr rt-sv-suc', text: nf.format(f.Stock_fallados || 0) }),
